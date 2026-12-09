@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>이미지 변환 비교 — 원본 / PNG / PNG 압축 / WebP</title>
+<title>이미지 변환 비교 — 원본 / 원본92% / WebP 100·95·80</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   :root { --bg:#f4f4f2; --card:#fff; --ink:#17171a; --sub:#6b6b73; --line:#e3e3e0; --accent:#ff5a1f; }
@@ -35,25 +35,35 @@
   .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
   .tabs label { cursor:pointer; padding:8px 16px; border-radius:8px; border:1px solid var(--line); font-size:14px; user-select:none; }
   .zoom-btn { margin-left:auto; }
-  .pick-v0:checked ~ .tabs label[for$="-v0"], .pick-v1:checked ~ .tabs label[for$="-v1"],
-  .pick-v2:checked ~ .tabs label[for$="-v2"], .pick-v3:checked ~ .tabs label[for$="-v3"],
+  .pick-v0:checked ~ .tabs label[for$="-v0"],
+  .pick-v1:checked ~ .tabs label[for$="-v1"],
+  .pick-v2:checked ~ .tabs label[for$="-v2"],
+  .pick-v3:checked ~ .tabs label[for$="-v3"],
+  .pick-v4:checked ~ .tabs label[for$="-v4"],
   .zoom:checked ~ .tabs .zoom-btn { background:var(--ink); color:#fff; border-color:var(--ink); }
 
-  /* 보기 영역: 4개 이미지를 같은 자리에 겹쳐 두고 선택한 탭의 이미지만 보이게 (전환해도 위치가 그대로라 차이 비교가 쉬움) */
+  /* 보기 영역: 5개 이미지를 같은 자리에 겹쳐 두고 선택한 탭의 이미지만 보이게 (전환해도 위치가 그대로라 차이 비교가 쉬움) */
   .viewport { border-radius:10px; overflow:auto; background:#e9e9e6; max-height:85vh; }
   .stage { position:relative; width:100%; }
   .zoom:checked ~ .view-wrap .stage { width:var(--w); }
-  .layer { position:absolute; inset:0; width:100%; height:100%; display:none; }
-  .pick-v0:checked ~ .view-wrap .v0, .pick-v1:checked ~ .view-wrap .v1,
-  .pick-v2:checked ~ .view-wrap .v2, .pick-v3:checked ~ .view-wrap .v3 { display:block; }
+  .layer { position:absolute; inset:0; width:100%; height:100%; display:none; -webkit-user-drag:none; user-select:none; }
+  /* 실제 크기 보기: 손 모양 커서, 드래그 중에는 잡은 손 */
+  .zoom:checked ~ .view-wrap .viewport { cursor:grab; }
+  .zoom:checked ~ .view-wrap .viewport.dragging { cursor:grabbing; }
+  .pick-v0:checked ~ .view-wrap .v0,
+  .pick-v1:checked ~ .view-wrap .v1,
+  .pick-v2:checked ~ .view-wrap .v2,
+  .pick-v3:checked ~ .view-wrap .v3,
+  .pick-v4:checked ~ .view-wrap .v4 { display:block; }
 
   /* 현재 보고 있는 버전 표시 */
   .tag { position:absolute; top:12px; left:12px; background:rgba(23,23,26,.78); color:#fff; font-size:12px; font-weight:600;
          padding:5px 10px; border-radius:6px; z-index:2; }
-  .pick-v0:checked ~ .view-wrap .tag::after { content:"원본 · JPG"; }
-  .pick-v1:checked ~ .view-wrap .tag::after { content:"1 · PNG 무손실"; }
-  .pick-v2:checked ~ .view-wrap .tag::after { content:"2 · PNG 압축"; }
-  .pick-v3:checked ~ .view-wrap .tag::after { content:"3 · WebP"; }
+  .pick-v0:checked ~ .view-wrap .tag::after { content:"원본 · JPG q100"; }
+  .pick-v1:checked ~ .view-wrap .tag::after { content:"원본92% · JPG q92"; }
+  .pick-v2:checked ~ .view-wrap .tag::after { content:"webp100 · WebP q100"; }
+  .pick-v3:checked ~ .view-wrap .tag::after { content:"webp95 · WebP q95"; }
+  .pick-v4:checked ~ .view-wrap .tag::after { content:"webp80 · WebP q80"; }
 
   /* 키보드 포커스된 박스 표시 */
   .box:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
@@ -66,13 +76,11 @@
 <main class="wrap">
   <header class="page-head">
     <h1>이미지 변환 비교</h1>
-    <p>업로드한 JPG를 가로 1900px로 리사이즈한 것을 원본으로 두고, 세 가지 형식으로 변환해 비교합니다.<br>
-       박스마다 <b>원본 · 1 · 2 · 3</b> 탭을 번갈아 눌러 보세요. 같은 자리에서 이미지만 바뀌어 차이를 눈으로 비교할 수 있습니다.<br>
-       박스를 클릭한 뒤 키보드 <b>← →</b> 방향키로 앞뒤 버전을 번갈아 넘길 수 있습니다.</p>
-    <ul class="legend">
-      <li><b>원본</b>JPG q95 · 1900px</li><li><b>1</b>PNG 무손실</li>
-      <li><b>2</b>PNG 압축 (libimagequant 256색)</li><li><b>3</b>WebP q80</li>
-    </ul>
+    <p>업로드한 JPG를 가로 1900px로 리사이즈한 뒤 JPG 2종, WebP 3종으로 저장해 비교합니다.<br>
+       박스마다 탭을 번갈아 눌러 보세요. 같은 자리에서 이미지만 바뀌어 차이를 눈으로 비교할 수 있습니다.<br>
+       박스를 클릭한 뒤 키보드 <b>← →</b> 방향키로 앞뒤 버전을 번갈아 넘길 수 있습니다.<br>
+       <b>실제 크기(100%)</b>를 켜면 이미지를 마우스로 끌어서 보고 싶은 부분으로 옮길 수 있습니다.</p>
+    <ul class="legend"><li><b>원본</b>JPG q100</li><li><b>원본92%</b>JPG q92</li><li><b>webp100</b>WebP q100</li><li><b>webp95</b>WebP q95</li><li><b>webp80</b>WebP q80</li></ul>
   </header>
   
 <section class="box" tabindex="0" aria-label="01번 이미지 비교 (좌우 방향키로 버전 전환)">
@@ -81,18 +89,18 @@
       <h2>01. 1.jpg</h2>
       <p class="meta">업로드 원본 1900×1100 · 151 KB → 리사이즈 1900×1100</p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">197 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">873 KB</span><span class="pct">443%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">458 KB</span><span class="pct">233%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">39 KB</span><span class="pct">20%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG q100</span><span class="kb">596 KB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92</span><span class="kb">157 KB</span><span class="pct">26%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">168 KB</span><span class="pct">28%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">107 KB</span><span class="pct">18%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">39 KB</span><span class="pct">6%</span></li></ul>
   </header>
-  <input type="radio" name="m1" id="m1-v0" class="pick-v0" checked><input type="radio" name="m1" id="m1-v1" class="pick-v1"><input type="radio" name="m1" id="m1-v2" class="pick-v2"><input type="radio" name="m1" id="m1-v3" class="pick-v3">
+  <input type="radio" name="m1" id="m1-v0" class="pick-v0" checked><input type="radio" name="m1" id="m1-v1" class="pick-v1"><input type="radio" name="m1" id="m1-v2" class="pick-v2"><input type="radio" name="m1" id="m1-v3" class="pick-v3"><input type="radio" name="m1" id="m1-v4" class="pick-v4">
   <input type="checkbox" id="m1-z" class="zoom">
   <nav class="tabs">
-    <label for="m1-v0">원본</label><label for="m1-v1">1 · PNG 무손실</label><label for="m1-v2">2 · PNG 압축 (256색)</label><label for="m1-v3">3 · WebP q80</label>
+    <label for="m1-v0">원본</label><label for="m1-v1">원본92%</label><label for="m1-v2">webp100</label><label for="m1-v3">webp95</label><label for="m1-v4">webp80</label>
     <label for="m1-z" class="zoom-btn">실제 크기(100%)</label>
   </nav>
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/1100; --w:1900px">
-        <img class="layer v0" src="images/01/0.jpg" alt="원본"><img class="layer v1" src="images/01/1.png" alt="1"><img class="layer v2" src="images/01/2.png" alt="2"><img class="layer v3" src="images/01/3.webp" alt="3">
+        <img class="layer v0" src="images/01/0.jpg" alt="원본" draggable="false"><img class="layer v1" src="images/01/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/01/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/01/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/01/4.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>
@@ -104,18 +112,18 @@
       <h2>02. 2.jpg</h2>
       <p class="meta">업로드 원본 1000×495 · 152 KB → 리사이즈 1900×940</p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">478 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">2.01 MB</span><span class="pct">431%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">740 KB</span><span class="pct">155%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">153 KB</span><span class="pct">32%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG q100</span><span class="kb">1.40 MB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92</span><span class="kb">374 KB</span><span class="pct">26%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">550 KB</span><span class="pct">38%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">387 KB</span><span class="pct">27%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">153 KB</span><span class="pct">11%</span></li></ul>
   </header>
-  <input type="radio" name="m2" id="m2-v0" class="pick-v0" checked><input type="radio" name="m2" id="m2-v1" class="pick-v1"><input type="radio" name="m2" id="m2-v2" class="pick-v2"><input type="radio" name="m2" id="m2-v3" class="pick-v3">
+  <input type="radio" name="m2" id="m2-v0" class="pick-v0" checked><input type="radio" name="m2" id="m2-v1" class="pick-v1"><input type="radio" name="m2" id="m2-v2" class="pick-v2"><input type="radio" name="m2" id="m2-v3" class="pick-v3"><input type="radio" name="m2" id="m2-v4" class="pick-v4">
   <input type="checkbox" id="m2-z" class="zoom">
   <nav class="tabs">
-    <label for="m2-v0">원본</label><label for="m2-v1">1 · PNG 무손실</label><label for="m2-v2">2 · PNG 압축 (256색)</label><label for="m2-v3">3 · WebP q80</label>
+    <label for="m2-v0">원본</label><label for="m2-v1">원본92%</label><label for="m2-v2">webp100</label><label for="m2-v3">webp95</label><label for="m2-v4">webp80</label>
     <label for="m2-z" class="zoom-btn">실제 크기(100%)</label>
   </nav>
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/940; --w:1900px">
-        <img class="layer v0" src="images/02/0.jpg" alt="원본"><img class="layer v1" src="images/02/1.png" alt="1"><img class="layer v2" src="images/02/2.png" alt="2"><img class="layer v3" src="images/02/3.webp" alt="3">
+        <img class="layer v0" src="images/02/0.jpg" alt="원본" draggable="false"><img class="layer v1" src="images/02/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/02/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/02/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/02/4.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>
@@ -127,18 +135,18 @@
       <h2>03. 3.jpg</h2>
       <p class="meta">업로드 원본 1000×747 · 123 KB → 리사이즈 1900×1419</p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">439 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">1.76 MB</span><span class="pct">410%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">991 KB</span><span class="pct">226%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">102 KB</span><span class="pct">23%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG q100</span><span class="kb">1.27 MB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92</span><span class="kb">325 KB</span><span class="pct">25%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">407 KB</span><span class="pct">31%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">277 KB</span><span class="pct">21%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">102 KB</span><span class="pct">8%</span></li></ul>
   </header>
-  <input type="radio" name="m3" id="m3-v0" class="pick-v0" checked><input type="radio" name="m3" id="m3-v1" class="pick-v1"><input type="radio" name="m3" id="m3-v2" class="pick-v2"><input type="radio" name="m3" id="m3-v3" class="pick-v3">
+  <input type="radio" name="m3" id="m3-v0" class="pick-v0" checked><input type="radio" name="m3" id="m3-v1" class="pick-v1"><input type="radio" name="m3" id="m3-v2" class="pick-v2"><input type="radio" name="m3" id="m3-v3" class="pick-v3"><input type="radio" name="m3" id="m3-v4" class="pick-v4">
   <input type="checkbox" id="m3-z" class="zoom">
   <nav class="tabs">
-    <label for="m3-v0">원본</label><label for="m3-v1">1 · PNG 무손실</label><label for="m3-v2">2 · PNG 압축 (256색)</label><label for="m3-v3">3 · WebP q80</label>
+    <label for="m3-v0">원본</label><label for="m3-v1">원본92%</label><label for="m3-v2">webp100</label><label for="m3-v3">webp95</label><label for="m3-v4">webp80</label>
     <label for="m3-z" class="zoom-btn">실제 크기(100%)</label>
   </nav>
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/1419; --w:1900px">
-        <img class="layer v0" src="images/03/0.jpg" alt="원본"><img class="layer v1" src="images/03/1.png" alt="1"><img class="layer v2" src="images/03/2.png" alt="2"><img class="layer v3" src="images/03/3.webp" alt="3">
+        <img class="layer v0" src="images/03/0.jpg" alt="원본" draggable="false"><img class="layer v1" src="images/03/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/03/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/03/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/03/4.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>
@@ -150,18 +158,18 @@
       <h2>04. 4.jpg</h2>
       <p class="meta">업로드 원본 1000×570 · 358 KB → 리사이즈 1900×1083</p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">346 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">1.14 MB</span><span class="pct">337%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">415 KB</span><span class="pct">120%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">126 KB</span><span class="pct">36%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG q100</span><span class="kb">1003 KB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92</span><span class="kb">281 KB</span><span class="pct">28%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">351 KB</span><span class="pct">35%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">247 KB</span><span class="pct">25%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">126 KB</span><span class="pct">13%</span></li></ul>
   </header>
-  <input type="radio" name="m4" id="m4-v0" class="pick-v0" checked><input type="radio" name="m4" id="m4-v1" class="pick-v1"><input type="radio" name="m4" id="m4-v2" class="pick-v2"><input type="radio" name="m4" id="m4-v3" class="pick-v3">
+  <input type="radio" name="m4" id="m4-v0" class="pick-v0" checked><input type="radio" name="m4" id="m4-v1" class="pick-v1"><input type="radio" name="m4" id="m4-v2" class="pick-v2"><input type="radio" name="m4" id="m4-v3" class="pick-v3"><input type="radio" name="m4" id="m4-v4" class="pick-v4">
   <input type="checkbox" id="m4-z" class="zoom">
   <nav class="tabs">
-    <label for="m4-v0">원본</label><label for="m4-v1">1 · PNG 무손실</label><label for="m4-v2">2 · PNG 압축 (256색)</label><label for="m4-v3">3 · WebP q80</label>
+    <label for="m4-v0">원본</label><label for="m4-v1">원본92%</label><label for="m4-v2">webp100</label><label for="m4-v3">webp95</label><label for="m4-v4">webp80</label>
     <label for="m4-z" class="zoom-btn">실제 크기(100%)</label>
   </nav>
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/1083; --w:1900px">
-        <img class="layer v0" src="images/04/0.jpg" alt="원본"><img class="layer v1" src="images/04/1.png" alt="1"><img class="layer v2" src="images/04/2.png" alt="2"><img class="layer v3" src="images/04/3.webp" alt="3">
+        <img class="layer v0" src="images/04/0.jpg" alt="원본" draggable="false"><img class="layer v1" src="images/04/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/04/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/04/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/04/4.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>
@@ -173,18 +181,18 @@
       <h2>05. 5.jpg</h2>
       <p class="meta">업로드 원본 1000×646 · 148 KB → 리사이즈 1900×1227</p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">487 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">2.14 MB</span><span class="pct">450%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">882 KB</span><span class="pct">181%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">127 KB</span><span class="pct">26%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG q100</span><span class="kb">1.59 MB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92</span><span class="kb">377 KB</span><span class="pct">23%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">483 KB</span><span class="pct">30%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">310 KB</span><span class="pct">19%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">127 KB</span><span class="pct">8%</span></li></ul>
   </header>
-  <input type="radio" name="m5" id="m5-v0" class="pick-v0" checked><input type="radio" name="m5" id="m5-v1" class="pick-v1"><input type="radio" name="m5" id="m5-v2" class="pick-v2"><input type="radio" name="m5" id="m5-v3" class="pick-v3">
+  <input type="radio" name="m5" id="m5-v0" class="pick-v0" checked><input type="radio" name="m5" id="m5-v1" class="pick-v1"><input type="radio" name="m5" id="m5-v2" class="pick-v2"><input type="radio" name="m5" id="m5-v3" class="pick-v3"><input type="radio" name="m5" id="m5-v4" class="pick-v4">
   <input type="checkbox" id="m5-z" class="zoom">
   <nav class="tabs">
-    <label for="m5-v0">원본</label><label for="m5-v1">1 · PNG 무손실</label><label for="m5-v2">2 · PNG 압축 (256색)</label><label for="m5-v3">3 · WebP q80</label>
+    <label for="m5-v0">원본</label><label for="m5-v1">원본92%</label><label for="m5-v2">webp100</label><label for="m5-v3">webp95</label><label for="m5-v4">webp80</label>
     <label for="m5-z" class="zoom-btn">실제 크기(100%)</label>
   </nav>
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/1227; --w:1900px">
-        <img class="layer v0" src="images/05/0.jpg" alt="원본"><img class="layer v1" src="images/05/1.png" alt="1"><img class="layer v2" src="images/05/2.png" alt="2"><img class="layer v3" src="images/05/3.webp" alt="3">
+        <img class="layer v0" src="images/05/0.jpg" alt="원본" draggable="false"><img class="layer v1" src="images/05/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/05/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/05/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/05/4.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>
@@ -196,18 +204,18 @@
       <h2>06. 6.jpg</h2>
       <p class="meta">업로드 원본 1000×714 · 291 KB → 리사이즈 1900×1357</p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">307 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">1.04 MB</span><span class="pct">346%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">517 KB</span><span class="pct">168%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">62 KB</span><span class="pct">20%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG q100</span><span class="kb">893 KB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92</span><span class="kb">231 KB</span><span class="pct">26%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">252 KB</span><span class="pct">28%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">169 KB</span><span class="pct">19%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">62 KB</span><span class="pct">7%</span></li></ul>
   </header>
-  <input type="radio" name="m6" id="m6-v0" class="pick-v0" checked><input type="radio" name="m6" id="m6-v1" class="pick-v1"><input type="radio" name="m6" id="m6-v2" class="pick-v2"><input type="radio" name="m6" id="m6-v3" class="pick-v3">
+  <input type="radio" name="m6" id="m6-v0" class="pick-v0" checked><input type="radio" name="m6" id="m6-v1" class="pick-v1"><input type="radio" name="m6" id="m6-v2" class="pick-v2"><input type="radio" name="m6" id="m6-v3" class="pick-v3"><input type="radio" name="m6" id="m6-v4" class="pick-v4">
   <input type="checkbox" id="m6-z" class="zoom">
   <nav class="tabs">
-    <label for="m6-v0">원본</label><label for="m6-v1">1 · PNG 무손실</label><label for="m6-v2">2 · PNG 압축 (256색)</label><label for="m6-v3">3 · WebP q80</label>
+    <label for="m6-v0">원본</label><label for="m6-v1">원본92%</label><label for="m6-v2">webp100</label><label for="m6-v3">webp95</label><label for="m6-v4">webp80</label>
     <label for="m6-z" class="zoom-btn">실제 크기(100%)</label>
   </nav>
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/1357; --w:1900px">
-        <img class="layer v0" src="images/06/0.jpg" alt="원본"><img class="layer v1" src="images/06/1.png" alt="1"><img class="layer v2" src="images/06/2.png" alt="2"><img class="layer v3" src="images/06/3.webp" alt="3">
+        <img class="layer v0" src="images/06/0.jpg" alt="원본" draggable="false"><img class="layer v1" src="images/06/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/06/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/06/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/06/4.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>
@@ -219,18 +227,18 @@
       <h2>07. 7.jpg</h2>
       <p class="meta">업로드 원본 2000×654 · 263 KB → 리사이즈 1900×621</p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">329 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">1.27 MB</span><span class="pct">395%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">551 KB</span><span class="pct">168%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">92 KB</span><span class="pct">28%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG q100</span><span class="kb">923 KB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92</span><span class="kb">252 KB</span><span class="pct">27%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">356 KB</span><span class="pct">39%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">256 KB</span><span class="pct">28%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">92 KB</span><span class="pct">10%</span></li></ul>
   </header>
-  <input type="radio" name="m7" id="m7-v0" class="pick-v0" checked><input type="radio" name="m7" id="m7-v1" class="pick-v1"><input type="radio" name="m7" id="m7-v2" class="pick-v2"><input type="radio" name="m7" id="m7-v3" class="pick-v3">
+  <input type="radio" name="m7" id="m7-v0" class="pick-v0" checked><input type="radio" name="m7" id="m7-v1" class="pick-v1"><input type="radio" name="m7" id="m7-v2" class="pick-v2"><input type="radio" name="m7" id="m7-v3" class="pick-v3"><input type="radio" name="m7" id="m7-v4" class="pick-v4">
   <input type="checkbox" id="m7-z" class="zoom">
   <nav class="tabs">
-    <label for="m7-v0">원본</label><label for="m7-v1">1 · PNG 무손실</label><label for="m7-v2">2 · PNG 압축 (256색)</label><label for="m7-v3">3 · WebP q80</label>
+    <label for="m7-v0">원본</label><label for="m7-v1">원본92%</label><label for="m7-v2">webp100</label><label for="m7-v3">webp95</label><label for="m7-v4">webp80</label>
     <label for="m7-z" class="zoom-btn">실제 크기(100%)</label>
   </nav>
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/621; --w:1900px">
-        <img class="layer v0" src="images/07/0.jpg" alt="원본"><img class="layer v1" src="images/07/1.png" alt="1"><img class="layer v2" src="images/07/2.png" alt="2"><img class="layer v3" src="images/07/3.webp" alt="3">
+        <img class="layer v0" src="images/07/0.jpg" alt="원본" draggable="false"><img class="layer v1" src="images/07/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/07/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/07/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/07/4.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>
@@ -242,18 +250,18 @@
       <h2>08. 8.jpg</h2>
       <p class="meta">업로드 원본 2000×540 · 473 KB → 리사이즈 1900×513</p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">190 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">887 KB</span><span class="pct">468%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">365 KB</span><span class="pct">193%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">47 KB</span><span class="pct">25%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG q100</span><span class="kb">754 KB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92</span><span class="kb">139 KB</span><span class="pct">18%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">174 KB</span><span class="pct">23%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">118 KB</span><span class="pct">16%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">47 KB</span><span class="pct">6%</span></li></ul>
   </header>
-  <input type="radio" name="m8" id="m8-v0" class="pick-v0" checked><input type="radio" name="m8" id="m8-v1" class="pick-v1"><input type="radio" name="m8" id="m8-v2" class="pick-v2"><input type="radio" name="m8" id="m8-v3" class="pick-v3">
+  <input type="radio" name="m8" id="m8-v0" class="pick-v0" checked><input type="radio" name="m8" id="m8-v1" class="pick-v1"><input type="radio" name="m8" id="m8-v2" class="pick-v2"><input type="radio" name="m8" id="m8-v3" class="pick-v3"><input type="radio" name="m8" id="m8-v4" class="pick-v4">
   <input type="checkbox" id="m8-z" class="zoom">
   <nav class="tabs">
-    <label for="m8-v0">원본</label><label for="m8-v1">1 · PNG 무손실</label><label for="m8-v2">2 · PNG 압축 (256색)</label><label for="m8-v3">3 · WebP q80</label>
+    <label for="m8-v0">원본</label><label for="m8-v1">원본92%</label><label for="m8-v2">webp100</label><label for="m8-v3">webp95</label><label for="m8-v4">webp80</label>
     <label for="m8-z" class="zoom-btn">실제 크기(100%)</label>
   </nav>
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/513; --w:1900px">
-        <img class="layer v0" src="images/08/0.jpg" alt="원본"><img class="layer v1" src="images/08/1.png" alt="1"><img class="layer v2" src="images/08/2.png" alt="2"><img class="layer v3" src="images/08/3.webp" alt="3">
+        <img class="layer v0" src="images/08/0.jpg" alt="원본" draggable="false"><img class="layer v1" src="images/08/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/08/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/08/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/08/4.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>
@@ -265,18 +273,18 @@
       <h2>09. 9.jpg</h2>
       <p class="meta">업로드 원본 2000×540 · 112 KB → 리사이즈 1900×513</p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">55 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">113 KB</span><span class="pct">206%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">55 KB</span><span class="pct">101%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">14 KB</span><span class="pct">25%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG q100</span><span class="kb">150 KB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92</span><span class="kb">44 KB</span><span class="pct">29%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">33 KB</span><span class="pct">22%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">27 KB</span><span class="pct">18%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">14 KB</span><span class="pct">9%</span></li></ul>
   </header>
-  <input type="radio" name="m9" id="m9-v0" class="pick-v0" checked><input type="radio" name="m9" id="m9-v1" class="pick-v1"><input type="radio" name="m9" id="m9-v2" class="pick-v2"><input type="radio" name="m9" id="m9-v3" class="pick-v3">
+  <input type="radio" name="m9" id="m9-v0" class="pick-v0" checked><input type="radio" name="m9" id="m9-v1" class="pick-v1"><input type="radio" name="m9" id="m9-v2" class="pick-v2"><input type="radio" name="m9" id="m9-v3" class="pick-v3"><input type="radio" name="m9" id="m9-v4" class="pick-v4">
   <input type="checkbox" id="m9-z" class="zoom">
   <nav class="tabs">
-    <label for="m9-v0">원본</label><label for="m9-v1">1 · PNG 무손실</label><label for="m9-v2">2 · PNG 압축 (256색)</label><label for="m9-v3">3 · WebP q80</label>
+    <label for="m9-v0">원본</label><label for="m9-v1">원본92%</label><label for="m9-v2">webp100</label><label for="m9-v3">webp95</label><label for="m9-v4">webp80</label>
     <label for="m9-z" class="zoom-btn">실제 크기(100%)</label>
   </nav>
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/513; --w:1900px">
-        <img class="layer v0" src="images/09/0.jpg" alt="원본"><img class="layer v1" src="images/09/1.png" alt="1"><img class="layer v2" src="images/09/2.png" alt="2"><img class="layer v3" src="images/09/3.webp" alt="3">
+        <img class="layer v0" src="images/09/0.jpg" alt="원본" draggable="false"><img class="layer v1" src="images/09/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/09/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/09/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/09/4.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>
@@ -285,7 +293,7 @@
 </main>
 <script>
   /* 키보드 ← → 로 버전 전환
-     - 박스를 클릭(또는 Tab 키)하면 그 박스가 포커스되고, 방향키로 원본→1→2→3 을 순환한다.
+     - 박스를 클릭(또는 Tab 키)하면 그 박스가 포커스되고, 방향키로 탭 순서대로 순환한다.
      - CSS 만으로는 키 입력을 받을 수 없어 이 부분만 JS 사용. 실제 화면 전환은 라디오 checked 로 CSS 가 처리. */
   document.querySelectorAll('.box').forEach(function (box) {
     var radios = box.querySelectorAll('input[type="radio"]');
@@ -297,6 +305,28 @@
       var step = e.key === 'ArrowRight' ? 1 : -1;
       radios[(cur + step + radios.length) % radios.length].checked = true;
     });
+
+    /* 실제 크기(100%) 보기에서 마우스로 끌어 이미지 이동
+       - 보기 영역(.viewport)은 스크롤 박스라, 끈 거리만큼 scrollLeft/scrollTop 을 반대로 움직인다.
+       - 실제 크기가 꺼져 있으면(이미지가 박스에 꽉 맞음) 아무 것도 하지 않는다. */
+    var zoom = box.querySelector('.zoom');
+    var vp = box.querySelector('.viewport');
+    var drag = null;
+    vp.addEventListener('pointerdown', function (e) {
+      if (!zoom.checked || e.button !== 0) return;
+      drag = { x: e.clientX, y: e.clientY, left: vp.scrollLeft, top: vp.scrollTop };
+      vp.setPointerCapture(e.pointerId); /* 박스 밖으로 나가도 계속 따라가게 */
+      vp.classList.add('dragging');
+      e.preventDefault();
+    });
+    vp.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      vp.scrollLeft = drag.left - (e.clientX - drag.x);
+      vp.scrollTop = drag.top - (e.clientY - drag.y);
+    });
+    function endDrag() { drag = null; vp.classList.remove('dragging'); }
+    vp.addEventListener('pointerup', endDrag);
+    vp.addEventListener('pointercancel', endDrag);
 
     /* 박스 안 아무 곳(탭·이미지)을 클릭해도 박스에 포커스가 가도록 */
     box.addEventListener('mousedown', function (e) {
