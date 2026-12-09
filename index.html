@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이미지 변환 비교 — 원본 / PNG / PNG 압축 / WebP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --bg:#f4f4f2; --card:#fff; --ink:#17171a; --sub:#6b6b73; --line:#e3e3e0; --accent:#ff5a1f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:Pretendard,system-ui,sans-serif; }
+  .wrap { max-width:1320px; margin:0 auto; padding:48px 24px 96px; }
+  .page-head h1 { font-size:28px; margin:0 0 8px; letter-spacing:-.02em; }
+  .page-head p { margin:0 0 32px; color:var(--sub); line-height:1.6; }
+  .legend { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 32px; padding:0; list-style:none; }
+  .legend li { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:13px; }
+  .legend b { color:var(--accent); margin-right:6px; }
+
+  .box { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px; margin-bottom:32px; }
+  .box-head { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; flex-wrap:wrap; margin-bottom:16px; }
+  .box-head h2 { font-size:18px; margin:0 0 6px; word-break:break-all; }
+  .meta { margin:0; font-size:13px; color:var(--sub); }
+
+  /* 우측 상단 파일별 용량 */
+  .sizes { list-style:none; margin:0; padding:12px 16px; background:#fafaf8; border:1px solid var(--line); border-radius:12px;
+           display:grid; grid-template-columns:auto auto auto auto; column-gap:14px; row-gap:6px; font-size:13px; }
+  .sizes li { display:contents; }
+  .sizes b { color:var(--accent); }
+  .sizes .desc { color:var(--sub); }
+  .sizes .kb { font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
+  .sizes .pct { color:var(--sub); text-align:right; font-variant-numeric:tabular-nums; }
+
+  /* 탭 (라디오 버튼으로 CSS만으로 전환) */
+  .box > input { position:absolute; opacity:0; pointer-events:none; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .tabs label { cursor:pointer; padding:8px 14px; border-radius:8px; border:1px solid var(--line); font-size:14px; user-select:none; }
+  .zoom-btn { margin-left:auto; }
+  .mode-q:checked ~ .tabs label[for$="-q"], .mode-1:checked ~ .tabs label[for$="-1"],
+  .mode-2:checked ~ .tabs label[for$="-2"], .mode-3:checked ~ .tabs label[for$="-3"],
+  .zoom:checked ~ .tabs .zoom-btn { background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  /* 비교 무대 */
+  .viewport { border-radius:10px; overflow:auto; background:#e9e9e6; max-height:85vh; }
+  .stage { position:relative; width:100%; --pos:50%; }
+  .zoom:checked ~ .viewport .stage { width:var(--w); }
+  .layer { position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+  /* 4분할: 원본|1|2|3 이 세로 띠로 나란히 */
+  .mode-q:checked ~ .viewport .v0 { clip-path:inset(0 75% 0 0); }
+  .mode-q:checked ~ .viewport .v1 { clip-path:inset(0 50% 0 25%); }
+  .mode-q:checked ~ .viewport .v2 { clip-path:inset(0 25% 0 50%); }
+  .mode-q:checked ~ .viewport .v3 { clip-path:inset(0 0 0 75%); }
+  .q-labels { position:absolute; inset:0; display:none; grid-template-columns:repeat(4,1fr); pointer-events:none; }
+  .q-labels i { font-style:normal; justify-self:start; align-self:start; margin:12px; }
+  .mode-q:checked ~ .viewport .q-labels { display:grid; }
+  /* 4분할 경계선 (흰 세로줄 3개) */
+  .mode-q:checked ~ .viewport .stage::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:1;
+      background:linear-gradient(90deg, transparent calc(25% - 1px), #fff 0 calc(25% + 1px), transparent 0 calc(50% - 1px),
+      #fff 0 calc(50% + 1px), transparent 0 calc(75% - 1px), #fff 0 calc(75% + 1px), transparent 0); }
+
+  /* 비포/애프터: 왼쪽 원본, 오른쪽 선택 버전 */
+  .mode-1:checked ~ .viewport .layer:not(.v0, .v1),
+  .mode-2:checked ~ .viewport .layer:not(.v0, .v2),
+  .mode-3:checked ~ .viewport .layer:not(.v0, .v3) { display:none; }
+  .mode-1:checked ~ .viewport .v1, .mode-2:checked ~ .viewport .v2, .mode-3:checked ~ .viewport .v3
+    { clip-path:inset(0 0 0 var(--pos)); }
+  .mode-1:checked ~ .viewport .tag-r::after { content:"1 · PNG 무손실"; }
+  .mode-2:checked ~ .viewport .tag-r::after { content:"2 · PNG 압축"; }
+  .mode-3:checked ~ .viewport .tag-r::after { content:"3 · WebP"; }
+
+  .tag, .q-labels i { background:rgba(23,23,26,.78); color:#fff; font-size:12px; font-weight:600; padding:5px 10px; border-radius:6px; z-index:2; }
+  .tag { position:absolute; top:12px; }
+  .tag-l { left:12px; } .tag-r { right:12px; }
+  .handle { position:absolute; top:0; bottom:0; left:var(--pos); width:2px; margin-left:-1px; background:#fff;
+            box-shadow:0 0 0 1px rgba(0,0,0,.25); pointer-events:none; z-index:2; }
+  .handle::after { content:"⇆"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:36px; height:36px;
+            border-radius:50%; background:#fff; display:grid; place-items:center; font-size:16px; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+  .slider { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize; z-index:3; }
+  .mode-q:checked ~ .viewport :is(.tag, .handle, .slider) { display:none; }
+
+  @media (max-width:720px) { .wrap { padding:24px 12px 64px; } .box { padding:16px; } .zoom-btn { margin-left:0; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="page-head">
+    <h1>이미지 변환 비교</h1>
+    <p>업로드한 JPG를 가로 1900px로 리사이즈한 것을 원본으로 두고, 세 가지 형식으로 변환해 비교합니다.<br>
+       탭에서 <b>4분할</b>로 한 번에 보거나, <b>원본 ↔ 버전</b>을 골라 가운데 핸들을 끌어 비포/애프터로 비교하세요.</p>
+    <ul class="legend">
+      <li><b>원본</b>JPG q95 · 1900px</li><li><b>1</b>PNG 무손실</li>
+      <li><b>2</b>PNG 압축 (libimagequant 256색)</li><li><b>3</b>WebP q80</li>
+    </ul>
+  </header>
+  
+<section class="box">
+  <header class="box-head">
+    <div>
+      <h2>01. 1.jpg</h2>
+      <p class="meta">업로드 원본 1900×1100 · 151 KB → 리사이즈 1900×1100</p>
+    </div>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">197 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">873 KB</span><span class="pct">443%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">458 KB</span><span class="pct">233%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">39 KB</span><span class="pct">20%</span></li></ul>
+  </header>
+  <input type="radio" name="m1" id="m1-q" class="mode-q" checked>
+  <input type="radio" name="m1" id="m1-1" class="mode-1">
+  <input type="radio" name="m1" id="m1-2" class="mode-2">
+  <input type="radio" name="m1" id="m1-3" class="mode-3">
+  <input type="checkbox" id="m1-z" class="zoom">
+  <nav class="tabs">
+    <label for="m1-q">4분할 한눈에</label>
+    <label for="m1-1">원본 ↔ 1</label>
+    <label for="m1-2">원본 ↔ 2</label>
+    <label for="m1-3">원본 ↔ 3</label>
+    <label for="m1-z" class="zoom-btn">실제 크기(100%)</label>
+  </nav>
+  <div class="viewport">
+    <div class="stage" style="aspect-ratio:1900/1100; --w:1900px">
+      <img class="layer v0" src="images/01/0.jpg" alt="원본" loading="lazy"><img class="layer v1" src="images/01/1.png" alt="1" loading="lazy"><img class="layer v2" src="images/01/2.png" alt="2" loading="lazy"><img class="layer v3" src="images/01/3.webp" alt="3" loading="lazy">
+      <span class="tag tag-l">원본</span><span class="tag tag-r"></span>
+      <span class="q-labels"><i>원본</i><i>1</i><i>2</i><i>3</i></span>
+      <span class="handle"></span>
+      <input type="range" class="slider" min="0" max="100" value="50" aria-label="비교 위치">
+    </div>
+  </div>
+</section>
+<section class="box">
+  <header class="box-head">
+    <div>
+      <h2>02. 2.jpg</h2>
+      <p class="meta">업로드 원본 1000×495 · 152 KB → 리사이즈 1900×940</p>
+    </div>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">478 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">2.01 MB</span><span class="pct">431%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">740 KB</span><span class="pct">155%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">153 KB</span><span class="pct">32%</span></li></ul>
+  </header>
+  <input type="radio" name="m2" id="m2-q" class="mode-q" checked>
+  <input type="radio" name="m2" id="m2-1" class="mode-1">
+  <input type="radio" name="m2" id="m2-2" class="mode-2">
+  <input type="radio" name="m2" id="m2-3" class="mode-3">
+  <input type="checkbox" id="m2-z" class="zoom">
+  <nav class="tabs">
+    <label for="m2-q">4분할 한눈에</label>
+    <label for="m2-1">원본 ↔ 1</label>
+    <label for="m2-2">원본 ↔ 2</label>
+    <label for="m2-3">원본 ↔ 3</label>
+    <label for="m2-z" class="zoom-btn">실제 크기(100%)</label>
+  </nav>
+  <div class="viewport">
+    <div class="stage" style="aspect-ratio:1900/940; --w:1900px">
+      <img class="layer v0" src="images/02/0.jpg" alt="원본" loading="lazy"><img class="layer v1" src="images/02/1.png" alt="1" loading="lazy"><img class="layer v2" src="images/02/2.png" alt="2" loading="lazy"><img class="layer v3" src="images/02/3.webp" alt="3" loading="lazy">
+      <span class="tag tag-l">원본</span><span class="tag tag-r"></span>
+      <span class="q-labels"><i>원본</i><i>1</i><i>2</i><i>3</i></span>
+      <span class="handle"></span>
+      <input type="range" class="slider" min="0" max="100" value="50" aria-label="비교 위치">
+    </div>
+  </div>
+</section>
+<section class="box">
+  <header class="box-head">
+    <div>
+      <h2>03. 3.jpg</h2>
+      <p class="meta">업로드 원본 1000×747 · 123 KB → 리사이즈 1900×1419</p>
+    </div>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">439 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">1.76 MB</span><span class="pct">410%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">991 KB</span><span class="pct">226%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">102 KB</span><span class="pct">23%</span></li></ul>
+  </header>
+  <input type="radio" name="m3" id="m3-q" class="mode-q" checked>
+  <input type="radio" name="m3" id="m3-1" class="mode-1">
+  <input type="radio" name="m3" id="m3-2" class="mode-2">
+  <input type="radio" name="m3" id="m3-3" class="mode-3">
+  <input type="checkbox" id="m3-z" class="zoom">
+  <nav class="tabs">
+    <label for="m3-q">4분할 한눈에</label>
+    <label for="m3-1">원본 ↔ 1</label>
+    <label for="m3-2">원본 ↔ 2</label>
+    <label for="m3-3">원본 ↔ 3</label>
+    <label for="m3-z" class="zoom-btn">실제 크기(100%)</label>
+  </nav>
+  <div class="viewport">
+    <div class="stage" style="aspect-ratio:1900/1419; --w:1900px">
+      <img class="layer v0" src="images/03/0.jpg" alt="원본" loading="lazy"><img class="layer v1" src="images/03/1.png" alt="1" loading="lazy"><img class="layer v2" src="images/03/2.png" alt="2" loading="lazy"><img class="layer v3" src="images/03/3.webp" alt="3" loading="lazy">
+      <span class="tag tag-l">원본</span><span class="tag tag-r"></span>
+      <span class="q-labels"><i>원본</i><i>1</i><i>2</i><i>3</i></span>
+      <span class="handle"></span>
+      <input type="range" class="slider" min="0" max="100" value="50" aria-label="비교 위치">
+    </div>
+  </div>
+</section>
+<section class="box">
+  <header class="box-head">
+    <div>
+      <h2>04. 4.jpg</h2>
+      <p class="meta">업로드 원본 1000×570 · 358 KB → 리사이즈 1900×1083</p>
+    </div>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">346 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">1.14 MB</span><span class="pct">337%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">415 KB</span><span class="pct">120%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">126 KB</span><span class="pct">36%</span></li></ul>
+  </header>
+  <input type="radio" name="m4" id="m4-q" class="mode-q" checked>
+  <input type="radio" name="m4" id="m4-1" class="mode-1">
+  <input type="radio" name="m4" id="m4-2" class="mode-2">
+  <input type="radio" name="m4" id="m4-3" class="mode-3">
+  <input type="checkbox" id="m4-z" class="zoom">
+  <nav class="tabs">
+    <label for="m4-q">4분할 한눈에</label>
+    <label for="m4-1">원본 ↔ 1</label>
+    <label for="m4-2">원본 ↔ 2</label>
+    <label for="m4-3">원본 ↔ 3</label>
+    <label for="m4-z" class="zoom-btn">실제 크기(100%)</label>
+  </nav>
+  <div class="viewport">
+    <div class="stage" style="aspect-ratio:1900/1083; --w:1900px">
+      <img class="layer v0" src="images/04/0.jpg" alt="원본" loading="lazy"><img class="layer v1" src="images/04/1.png" alt="1" loading="lazy"><img class="layer v2" src="images/04/2.png" alt="2" loading="lazy"><img class="layer v3" src="images/04/3.webp" alt="3" loading="lazy">
+      <span class="tag tag-l">원본</span><span class="tag tag-r"></span>
+      <span class="q-labels"><i>원본</i><i>1</i><i>2</i><i>3</i></span>
+      <span class="handle"></span>
+      <input type="range" class="slider" min="0" max="100" value="50" aria-label="비교 위치">
+    </div>
+  </div>
+</section>
+<section class="box">
+  <header class="box-head">
+    <div>
+      <h2>05. 5.jpg</h2>
+      <p class="meta">업로드 원본 1000×646 · 148 KB → 리사이즈 1900×1227</p>
+    </div>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">487 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">2.14 MB</span><span class="pct">450%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">882 KB</span><span class="pct">181%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">127 KB</span><span class="pct">26%</span></li></ul>
+  </header>
+  <input type="radio" name="m5" id="m5-q" class="mode-q" checked>
+  <input type="radio" name="m5" id="m5-1" class="mode-1">
+  <input type="radio" name="m5" id="m5-2" class="mode-2">
+  <input type="radio" name="m5" id="m5-3" class="mode-3">
+  <input type="checkbox" id="m5-z" class="zoom">
+  <nav class="tabs">
+    <label for="m5-q">4분할 한눈에</label>
+    <label for="m5-1">원본 ↔ 1</label>
+    <label for="m5-2">원본 ↔ 2</label>
+    <label for="m5-3">원본 ↔ 3</label>
+    <label for="m5-z" class="zoom-btn">실제 크기(100%)</label>
+  </nav>
+  <div class="viewport">
+    <div class="stage" style="aspect-ratio:1900/1227; --w:1900px">
+      <img class="layer v0" src="images/05/0.jpg" alt="원본" loading="lazy"><img class="layer v1" src="images/05/1.png" alt="1" loading="lazy"><img class="layer v2" src="images/05/2.png" alt="2" loading="lazy"><img class="layer v3" src="images/05/3.webp" alt="3" loading="lazy">
+      <span class="tag tag-l">원본</span><span class="tag tag-r"></span>
+      <span class="q-labels"><i>원본</i><i>1</i><i>2</i><i>3</i></span>
+      <span class="handle"></span>
+      <input type="range" class="slider" min="0" max="100" value="50" aria-label="비교 위치">
+    </div>
+  </div>
+</section>
+<section class="box">
+  <header class="box-head">
+    <div>
+      <h2>06. 6.jpg</h2>
+      <p class="meta">업로드 원본 1000×714 · 291 KB → 리사이즈 1900×1357</p>
+    </div>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">307 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">1.04 MB</span><span class="pct">346%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">517 KB</span><span class="pct">168%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">62 KB</span><span class="pct">20%</span></li></ul>
+  </header>
+  <input type="radio" name="m6" id="m6-q" class="mode-q" checked>
+  <input type="radio" name="m6" id="m6-1" class="mode-1">
+  <input type="radio" name="m6" id="m6-2" class="mode-2">
+  <input type="radio" name="m6" id="m6-3" class="mode-3">
+  <input type="checkbox" id="m6-z" class="zoom">
+  <nav class="tabs">
+    <label for="m6-q">4분할 한눈에</label>
+    <label for="m6-1">원본 ↔ 1</label>
+    <label for="m6-2">원본 ↔ 2</label>
+    <label for="m6-3">원본 ↔ 3</label>
+    <label for="m6-z" class="zoom-btn">실제 크기(100%)</label>
+  </nav>
+  <div class="viewport">
+    <div class="stage" style="aspect-ratio:1900/1357; --w:1900px">
+      <img class="layer v0" src="images/06/0.jpg" alt="원본" loading="lazy"><img class="layer v1" src="images/06/1.png" alt="1" loading="lazy"><img class="layer v2" src="images/06/2.png" alt="2" loading="lazy"><img class="layer v3" src="images/06/3.webp" alt="3" loading="lazy">
+      <span class="tag tag-l">원본</span><span class="tag tag-r"></span>
+      <span class="q-labels"><i>원본</i><i>1</i><i>2</i><i>3</i></span>
+      <span class="handle"></span>
+      <input type="range" class="slider" min="0" max="100" value="50" aria-label="비교 위치">
+    </div>
+  </div>
+</section>
+<section class="box">
+  <header class="box-head">
+    <div>
+      <h2>07. 7.jpg</h2>
+      <p class="meta">업로드 원본 2000×654 · 263 KB → 리사이즈 1900×621</p>
+    </div>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">329 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">1.27 MB</span><span class="pct">395%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">551 KB</span><span class="pct">168%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">92 KB</span><span class="pct">28%</span></li></ul>
+  </header>
+  <input type="radio" name="m7" id="m7-q" class="mode-q" checked>
+  <input type="radio" name="m7" id="m7-1" class="mode-1">
+  <input type="radio" name="m7" id="m7-2" class="mode-2">
+  <input type="radio" name="m7" id="m7-3" class="mode-3">
+  <input type="checkbox" id="m7-z" class="zoom">
+  <nav class="tabs">
+    <label for="m7-q">4분할 한눈에</label>
+    <label for="m7-1">원본 ↔ 1</label>
+    <label for="m7-2">원본 ↔ 2</label>
+    <label for="m7-3">원본 ↔ 3</label>
+    <label for="m7-z" class="zoom-btn">실제 크기(100%)</label>
+  </nav>
+  <div class="viewport">
+    <div class="stage" style="aspect-ratio:1900/621; --w:1900px">
+      <img class="layer v0" src="images/07/0.jpg" alt="원본" loading="lazy"><img class="layer v1" src="images/07/1.png" alt="1" loading="lazy"><img class="layer v2" src="images/07/2.png" alt="2" loading="lazy"><img class="layer v3" src="images/07/3.webp" alt="3" loading="lazy">
+      <span class="tag tag-l">원본</span><span class="tag tag-r"></span>
+      <span class="q-labels"><i>원본</i><i>1</i><i>2</i><i>3</i></span>
+      <span class="handle"></span>
+      <input type="range" class="slider" min="0" max="100" value="50" aria-label="비교 위치">
+    </div>
+  </div>
+</section>
+<section class="box">
+  <header class="box-head">
+    <div>
+      <h2>08. 8.jpg</h2>
+      <p class="meta">업로드 원본 2000×540 · 473 KB → 리사이즈 1900×513</p>
+    </div>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">190 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">887 KB</span><span class="pct">468%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">365 KB</span><span class="pct">193%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">47 KB</span><span class="pct">25%</span></li></ul>
+  </header>
+  <input type="radio" name="m8" id="m8-q" class="mode-q" checked>
+  <input type="radio" name="m8" id="m8-1" class="mode-1">
+  <input type="radio" name="m8" id="m8-2" class="mode-2">
+  <input type="radio" name="m8" id="m8-3" class="mode-3">
+  <input type="checkbox" id="m8-z" class="zoom">
+  <nav class="tabs">
+    <label for="m8-q">4분할 한눈에</label>
+    <label for="m8-1">원본 ↔ 1</label>
+    <label for="m8-2">원본 ↔ 2</label>
+    <label for="m8-3">원본 ↔ 3</label>
+    <label for="m8-z" class="zoom-btn">실제 크기(100%)</label>
+  </nav>
+  <div class="viewport">
+    <div class="stage" style="aspect-ratio:1900/513; --w:1900px">
+      <img class="layer v0" src="images/08/0.jpg" alt="원본" loading="lazy"><img class="layer v1" src="images/08/1.png" alt="1" loading="lazy"><img class="layer v2" src="images/08/2.png" alt="2" loading="lazy"><img class="layer v3" src="images/08/3.webp" alt="3" loading="lazy">
+      <span class="tag tag-l">원본</span><span class="tag tag-r"></span>
+      <span class="q-labels"><i>원본</i><i>1</i><i>2</i><i>3</i></span>
+      <span class="handle"></span>
+      <input type="range" class="slider" min="0" max="100" value="50" aria-label="비교 위치">
+    </div>
+  </div>
+</section>
+<section class="box">
+  <header class="box-head">
+    <div>
+      <h2>09. 9.jpg</h2>
+      <p class="meta">업로드 원본 2000×540 · 112 KB → 리사이즈 1900×513</p>
+    </div>
+    <ul class="sizes"><li><b>원본</b><span class="desc">JPG · 1900px 리사이즈</span><span class="kb">55 KB</span><span class="pct">100%</span></li><li><b>1</b><span class="desc">PNG 무손실</span><span class="kb">113 KB</span><span class="pct">206%</span></li><li><b>2</b><span class="desc">PNG 압축 (256색)</span><span class="kb">55 KB</span><span class="pct">101%</span></li><li><b>3</b><span class="desc">WebP q80</span><span class="kb">14 KB</span><span class="pct">25%</span></li></ul>
+  </header>
+  <input type="radio" name="m9" id="m9-q" class="mode-q" checked>
+  <input type="radio" name="m9" id="m9-1" class="mode-1">
+  <input type="radio" name="m9" id="m9-2" class="mode-2">
+  <input type="radio" name="m9" id="m9-3" class="mode-3">
+  <input type="checkbox" id="m9-z" class="zoom">
+  <nav class="tabs">
+    <label for="m9-q">4분할 한눈에</label>
+    <label for="m9-1">원본 ↔ 1</label>
+    <label for="m9-2">원본 ↔ 2</label>
+    <label for="m9-3">원본 ↔ 3</label>
+    <label for="m9-z" class="zoom-btn">실제 크기(100%)</label>
+  </nav>
+  <div class="viewport">
+    <div class="stage" style="aspect-ratio:1900/513; --w:1900px">
+      <img class="layer v0" src="images/09/0.jpg" alt="원본" loading="lazy"><img class="layer v1" src="images/09/1.png" alt="1" loading="lazy"><img class="layer v2" src="images/09/2.png" alt="2" loading="lazy"><img class="layer v3" src="images/09/3.webp" alt="3" loading="lazy">
+      <span class="tag tag-l">원본</span><span class="tag tag-r"></span>
+      <span class="q-labels"><i>원본</i><i>1</i><i>2</i><i>3</i></span>
+      <span class="handle"></span>
+      <input type="range" class="slider" min="0" max="100" value="50" aria-label="비교 위치">
+    </div>
+  </div>
+</section>
+</main>
+<script>
+  /* 비포/애프터 슬라이더: range 값(0~100)을 각 박스의 --pos(%) 로 넘겨
+     CSS clip-path 와 핸들 위치를 움직인다. CSS만으로는 드래그 값을 읽을 수 없어 이 부분만 JS 사용. */
+  document.querySelectorAll('.slider').forEach(function (s) {
+    s.addEventListener('input', function () {
+      s.closest('.stage').style.setProperty('--pos', s.value + '%');
+    });
+  });
+</script>
+</body>
+</html>
