@@ -6,12 +6,13 @@
   원본     : 0.jpg  JPG quality 100, 색 서브샘플링 없음(4:4:4) — 리사이즈 결과를 손실 거의 없이 보관
   원본92%  : 1.jpg  JPG quality 92
   webp100  : 2.webp WebP quality 100
-  webp95   : 3.webp WebP quality 95
-  webp80   : 4.webp WebP quality 80
-결과: images/NN/ 에 5개 파일, index.html 에 비교 박스 생성
+  webp95~80: 3~6.webp WebP quality 95 / 90 / 85 / 80
+  (투명 이미지는 원본 → PNG 무손실, 원본92% → JPG 흰 배경 합성)
+결과: images/NN/ 에 7개 파일, index.html 에 비교 박스 생성
 """
 from pathlib import Path
 import html
+import re
 import shutil
 
 from PIL import Image, ImageOps
@@ -20,7 +21,7 @@ ROOT = Path(__file__).resolve().parent
 SRC_DIR = ROOT / "원본"
 OUT_DIR = ROOT / "images"
 TARGET_WIDTH = 1900
-SRC_EXTS = {".jpg", ".jpeg", ".JPG", ".JPEG"}
+SRC_EXTS = {".jpg", ".jpeg", ".png", ".webp"}  # 대소문자 무시하고 비교
 
 # (키, 파일명, 탭 이름, 설명, 저장 형식, 저장 옵션)
 VERSIONS = [
@@ -28,8 +29,37 @@ VERSIONS = [
     ("v1", "1.jpg", "원본92%", "JPG q92", "JPEG", {"quality": 92, "optimize": True, "progressive": True}),
     ("v2", "2.webp", "webp100", "WebP q100", "WEBP", {"quality": 100, "method": 6}),
     ("v3", "3.webp", "webp95", "WebP q95", "WEBP", {"quality": 95, "method": 6}),
-    ("v4", "4.webp", "webp80", "WebP q80", "WEBP", {"quality": 80, "method": 6}),
+    ("v4", "4.webp", "webp90", "WebP q90", "WEBP", {"quality": 90, "method": 6}),
+    ("v5", "5.webp", "webp85", "WebP q85", "WEBP", {"quality": 85, "method": 6}),
+    ("v6", "6.webp", "webp80", "WebP q80", "WEBP", {"quality": 80, "method": 6}),
 ]
+
+# 투명 배경 이미지는 JPG 가 투명을 담지 못하므로 앞의 두 버전만 바꾼다 (탭 이름·순서는 그대로)
+#   원본    → PNG 무손실 (투명 유지)
+#   원본92% → JPG q92 — 투명 부분이 흰색으로 채워짐 (JPG 로 저장하면 어떻게 되는지 확인용)
+ALPHA_OVERRIDES = {
+    "v0": ("0.png", "PNG 무손실 · 투명", "PNG", {"optimize": True, "compress_level": 9}),
+    "v1": ("1.jpg", "JPG q92 · 투명→흰색", "JPEG", {"quality": 92, "optimize": True, "progressive": True}),
+}
+
+
+def versions_for(has_alpha: bool) -> list:
+    """이미지 하나에 적용할 버전 목록 [(키, 파일명, 탭 이름, 설명, 형식, 옵션)]"""
+    if not has_alpha:
+        return VERSIONS
+    result = []
+    for k, f, label, desc, fmt, opts in VERSIONS:
+        if k in ALPHA_OVERRIDES:
+            f, desc, fmt, opts = ALPHA_OVERRIDES[k]
+        result.append((k, f, label, desc, fmt, opts))
+    return result
+
+
+def has_transparency(img: Image.Image) -> bool:
+    """실제로 투명한 픽셀이 하나라도 있으면 True (알파 채널만 있고 전부 불투명이면 False)"""
+    if img.mode == "P" and "transparency" in img.info:
+        img = img.convert("RGBA")
+    return "A" in img.getbands() and img.getchannel("A").getextrema()[0] < 255
 
 
 def resize_to_width(img: Image.Image, width: int) -> Image.Image:
@@ -43,19 +73,28 @@ def resize_to_width(img: Image.Image, width: int) -> Image.Image:
 def convert_one(src: Path, out: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     with Image.open(src) as raw:
-        img = ImageOps.exif_transpose(raw).convert("RGB")  # 회전 정보 반영
+        img = ImageOps.exif_transpose(raw)  # 회전 정보 반영
+        alpha = has_transparency(img)
+        img = img.convert("RGBA" if alpha else "RGB")
     src_size = (img.width, img.height)
     img = resize_to_width(img, TARGET_WIDTH)
+    versions = versions_for(alpha)
 
-    for _, fname, _, _, fmt, opts in VERSIONS:
-        img.save(out / fname, fmt, **opts)
+    for _, fname, _, _, fmt, opts in versions:
+        target = img
+        if fmt == "JPEG" and alpha:  # JPG 는 투명 불가 → 흰 배경에 합성
+            target = Image.new("RGB", img.size, "white")
+            target.paste(img, mask=img.getchannel("A"))
+        target.save(out / fname, fmt, **opts)
 
     return {
         "name": src.name,
         "src_bytes": src.stat().st_size,
         "src_size": src_size,
         "size": (img.width, img.height),
-        "bytes": {k: (out / f).stat().st_size for k, f, *_ in VERSIONS},
+        "alpha": alpha,
+        "versions": versions,
+        "bytes": {k: (out / f).stat().st_size for k, f, *_ in versions},
     }
 
 
@@ -69,22 +108,23 @@ def render_box(idx: int, folder: str, info: dict) -> str:
         f'<li><b>{label}</b><span class="desc">{desc}</span>'
         f'<span class="kb">{fmt_bytes(info["bytes"][k])}</span>'
         f'<span class="pct">{info["bytes"][k] / base * 100:.0f}%</span></li>'
-        for k, _, label, desc, *_ in VERSIONS
+        for k, _, label, desc, *_ in info["versions"]
     )
     imgs = "".join(
         f'<img class="layer {k}" src="images/{folder}/{f}" alt="{label}" draggable="false">'
-        for k, f, label, *_ in VERSIONS
+        for k, f, label, *_ in info["versions"]
     )
     g = f"m{idx}"
     # 탭 = 라디오 버튼 (CSS만으로 전환, 원본이 기본 선택)
     radios = "".join(
         f'<input type="radio" name="{g}" id="{g}-{k}" class="pick-{k}"{" checked" if k == "v0" else ""}>'
-        for k, *_ in VERSIONS
+        for k, *_ in info["versions"]
     )
     tabs = "".join(
         f'<label for="{g}-{k}">{label}</label>'
-        for k, _, label, desc, *_ in VERSIONS
+        for k, _, label, desc, *_ in info["versions"]
     )
+    alpha_note = " · <b class=\"alpha-note\">투명 배경</b>" if info["alpha"] else ""
     w, h = info["size"]
     sw, sh = info["src_size"]
     return f"""
@@ -92,7 +132,7 @@ def render_box(idx: int, folder: str, info: dict) -> str:
   <header class="box-head">
     <div>
       <h2>{idx:02d}. {html.escape(info["name"])}</h2>
-      <p class="meta">업로드 원본 {sw}×{sh} · {fmt_bytes(info["src_bytes"])} → 리사이즈 {w}×{h}</p>
+      <p class="meta">업로드 원본 {sw}×{sh} · {fmt_bytes(info["src_bytes"])} → 리사이즈 {w}×{h}{alpha_note}</p>
     </div>
     <ul class="sizes">{sizes}</ul>
   </header>
@@ -118,7 +158,7 @@ PAGE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>이미지 변환 비교 — 원본 / 원본92% / WebP 100·95·80</title>
+<title>이미지 변환 비교 — 원본 / 원본92% / WebP 100~80</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   :root {{ --bg:#f4f4f2; --card:#fff; --ink:#17171a; --sub:#6b6b73; --line:#e3e3e0; --accent:#ff5a1f; }}
@@ -135,6 +175,7 @@ PAGE = """<!DOCTYPE html>
   .box-head {{ display:flex; justify-content:space-between; align-items:flex-start; gap:24px; flex-wrap:wrap; margin-bottom:16px; }}
   .box-head h2 {{ font-size:18px; margin:0 0 6px; word-break:break-all; }}
   .meta {{ margin:0; font-size:13px; color:var(--sub); }}
+  .alpha-note {{ color:var(--accent); }}
 
   /* 우측 상단 파일별 용량 */
   .sizes {{ list-style:none; margin:0; padding:12px 16px; background:#fafaf8; border:1px solid var(--line); border-radius:12px;
@@ -153,9 +194,11 @@ PAGE = """<!DOCTYPE html>
 {tab_on_css},
   .zoom:checked ~ .tabs .zoom-btn {{ background:var(--ink); color:#fff; border-color:var(--ink); }}
 
-  /* 보기 영역: 5개 이미지를 같은 자리에 겹쳐 두고 선택한 탭의 이미지만 보이게 (전환해도 위치가 그대로라 차이 비교가 쉬움) */
+  /* 보기 영역: 버전별 이미지를 같은 자리에 겹쳐 두고 선택한 탭의 이미지만 보이게 (전환해도 위치가 그대로라 차이 비교가 쉬움) */
   .viewport {{ border-radius:10px; overflow:auto; background:#e9e9e6; max-height:85vh; }}
-  .stage {{ position:relative; width:100%; }}
+  /* 체크무늬 배경: 투명한 부분이 체크무늬로 보인다 (불투명 이미지는 그대로 덮음) */
+  .stage {{ position:relative; width:100%;
+           background:repeating-conic-gradient(#d9d9d6 0 25%, #fff 0 50%) 0 0 / 24px 24px; }}
   .zoom:checked ~ .view-wrap .stage {{ width:var(--w); }}
   .layer {{ position:absolute; inset:0; width:100%; height:100%; display:none; -webkit-user-drag:none; user-select:none; }}
   /* 실제 크기 보기: 손 모양 커서, 드래그 중에는 잡은 손 */
@@ -179,9 +222,10 @@ PAGE = """<!DOCTYPE html>
 <main class="wrap">
   <header class="page-head">
     <h1>이미지 변환 비교</h1>
-    <p>업로드한 JPG를 가로 {width}px로 리사이즈한 뒤 JPG 2종, WebP 3종으로 저장해 비교합니다.<br>
+    <p>업로드한 JPG를 가로 {width}px로 리사이즈한 뒤 JPG 2종, WebP 5종(100·95·90·85·80)으로 저장해 비교합니다.<br>
        박스마다 탭을 번갈아 눌러 보세요. 같은 자리에서 이미지만 바뀌어 차이를 눈으로 비교할 수 있습니다.<br>
        박스를 클릭한 뒤 키보드 <b>← →</b> 방향키로 앞뒤 버전을 번갈아 넘길 수 있습니다.<br>
+       투명 이미지는 원본을 PNG로 두고, 투명한 부분은 체크무늬로 보입니다 (원본92%는 JPG라 흰색으로 채워짐).<br>
        <b>실제 크기(100%)</b>를 켜면 이미지를 마우스로 끌어서 보고 싶은 부분으로 옮길 수 있습니다.</p>
     <ul class="legend">{legend}</ul>
   </header>
@@ -235,6 +279,11 @@ PAGE = """<!DOCTYPE html>
 """
 
 
+def natural_key(p: Path) -> list:
+    """파일명 숫자 순 정렬 (1, 2, ..., 10 — 문자열 정렬이면 1, 10, 2 가 됨)"""
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", p.name)]
+
+
 def version_css() -> dict:
     """VERSIONS 개수에 맞춰 탭 활성·이미지 표시·버전 표시 CSS 와 범례를 만든다"""
     keys = [(k, label, desc) for k, _, label, desc, *_ in VERSIONS]
@@ -242,13 +291,13 @@ def version_css() -> dict:
         "tab_on_css": ",\n".join(f'  .pick-{k}:checked ~ .tabs label[for$="-{k}"]' for k, _, _ in keys),
         "layer_on_css": ",\n".join(f"  .pick-{k}:checked ~ .view-wrap .{k}" for k, _, _ in keys),
         "tag_css": "\n".join(
-            f'  .pick-{k}:checked ~ .view-wrap .tag::after {{ content:"{label} · {desc}"; }}' for k, label, desc in keys),
+            f'  .pick-{k}:checked ~ .view-wrap .tag::after {{ content:"{label}"; }}' for k, label, desc in keys),
         "legend": "".join(f"<li><b>{label}</b>{desc}</li>" for _, label, desc in keys),
     }
 
 
 def main() -> None:
-    sources = sorted(p for p in SRC_DIR.iterdir() if p.suffix in SRC_EXTS)
+    sources = sorted((p for p in SRC_DIR.iterdir() if p.suffix.lower() in SRC_EXTS), key=natural_key)
     if not sources:
         raise SystemExit(f"{SRC_DIR} 에 jpg 가 없습니다.")
     if OUT_DIR.exists():
@@ -258,7 +307,7 @@ def main() -> None:
         folder = f"{i:02d}"
         info = convert_one(src, OUT_DIR / folder)
         print(f"[{folder}] {src.name}: " + ", ".join(
-            f"{f} {fmt_bytes(info['bytes'][k])}" for k, f, *_ in VERSIONS))
+            f"{f} {fmt_bytes(info['bytes'][k])}" for k, f, *_ in info["versions"]))
         boxes.append(render_box(i, folder, info))
     page = PAGE.format(width=TARGET_WIDTH, boxes="".join(boxes), **version_css())
     (ROOT / "index.html").write_text(page, encoding="utf-8")
