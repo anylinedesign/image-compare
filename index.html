@@ -59,18 +59,6 @@
   .box:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
   .box:focus { outline:2px solid var(--accent); outline-offset:2px; }
 
-  /* 좌우 화살표 */
-  .view-wrap { position:relative; }
-  .arrow { position:absolute; top:50%; transform:translateY(-50%); z-index:3; display:none; place-items:center;
-           width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,.92); color:var(--ink);
-           font-size:34px; line-height:1; padding-bottom:4px; cursor:pointer; user-select:none;
-           box-shadow:0 2px 10px rgba(0,0,0,.25); transition:transform .15s; }
-  .arrow:hover { transform:translateY(-50%) scale(1.08); }
-  .arrow.prev { left:16px; } .arrow.next { right:16px; }
-  .pick-v0:checked ~ .view-wrap .prev.to-v3, .pick-v0:checked ~ .view-wrap .next.to-v1 { display:grid; }
-  .pick-v1:checked ~ .view-wrap .prev.to-v0, .pick-v1:checked ~ .view-wrap .next.to-v2 { display:grid; }
-  .pick-v2:checked ~ .view-wrap .prev.to-v1, .pick-v2:checked ~ .view-wrap .next.to-v3 { display:grid; }
-  .pick-v3:checked ~ .view-wrap .prev.to-v2, .pick-v3:checked ~ .view-wrap .next.to-v0 { display:grid; }
   @media (max-width:720px) { .wrap { padding:24px 12px 64px; } .box { padding:16px; } .zoom-btn { margin-left:0; } }
 </style>
 </head>
@@ -80,7 +68,7 @@
     <h1>이미지 변환 비교</h1>
     <p>업로드한 JPG를 가로 1900px로 리사이즈한 것을 원본으로 두고, 세 가지 형식으로 변환해 비교합니다.<br>
        박스마다 <b>원본 · 1 · 2 · 3</b> 탭을 번갈아 눌러 보세요. 같은 자리에서 이미지만 바뀌어 차이를 눈으로 비교할 수 있습니다.<br>
-       이미지 양옆 <b>‹ ›</b> 화살표나, 박스를 클릭한 뒤 키보드 <b>← →</b> 방향키로 앞뒤 버전을 번갈아 넘길 수 있습니다.</p>
+       박스를 클릭한 뒤 키보드 <b>← →</b> 방향키로 앞뒤 버전을 번갈아 넘길 수 있습니다.</p>
     <ul class="legend">
       <li><b>원본</b>JPG q95 · 1900px</li><li><b>1</b>PNG 무손실</li>
       <li><b>2</b>PNG 압축 (libimagequant 256색)</li><li><b>3</b>WebP q80</li>
@@ -108,7 +96,6 @@
         <span class="tag"></span>
       </div>
     </div>
-    <label for="m1-v0" class="arrow prev to-v0" aria-label="이전 버전">&#8249;</label><label for="m1-v0" class="arrow next to-v0" aria-label="다음 버전">&#8250;</label><label for="m1-v1" class="arrow prev to-v1" aria-label="이전 버전">&#8249;</label><label for="m1-v1" class="arrow next to-v1" aria-label="다음 버전">&#8250;</label><label for="m1-v2" class="arrow prev to-v2" aria-label="이전 버전">&#8249;</label><label for="m1-v2" class="arrow next to-v2" aria-label="다음 버전">&#8250;</label><label for="m1-v3" class="arrow prev to-v3" aria-label="이전 버전">&#8249;</label><label for="m1-v3" class="arrow next to-v3" aria-label="다음 버전">&#8250;</label>
   </div>
 </section>
 <section class="box" tabindex="0" aria-label="02번 이미지 비교 (좌우 방향키로 버전 전환)">
@@ -132,7 +119,6 @@
         <span class="tag"></span>
       </div>
     </div>
-    <label for="m2-v0" class="arrow prev to-v0" aria-label="이전 버전">&#8249;</label><label for="m2-v0" class="arrow next to-v0" aria-label="다음 버전">&#8250;</label><label for="m2-v1" class="arrow prev to-v1" aria-label="이전 버전">&#8249;</label><label for="m2-v1" class="arrow next to-v1" aria-label="다음 버전">&#8250;</label><label for="m2-v2" class="arrow prev to-v2" aria-label="이전 버전">&#8249;</label><label for="m2-v2" class="arrow next to-v2" aria-label="다음 버전">&#8250;</label><label for="m2-v3" class="arrow prev to-v3" aria-label="이전 버전">&#8249;</label><label for="m2-v3" class="arrow next to-v3" aria-label="다음 버전">&#8250;</label>
   </div>
 </section>
 <section class="box" tabindex="0" aria-label="03번 이미지 비교 (좌우 방향키로 버전 전환)">
@@ -156,7 +142,6 @@
         <span class="tag"></span>
       </div>
     </div>
-    <label for="m3-v0" class="arrow prev to-v0" aria-label="이전 버전">&#8249;</label><label for="m3-v0" class="arrow next to-v0" aria-label="다음 버전">&#8250;</label><label for="m3-v1" class="arrow prev to-v1" aria-label="이전 버전">&#8249;</label><label for="m3-v1" class="arrow next to-v1" aria-label="다음 버전">&#8250;</label><label for="m3-v2" class="arrow prev to-v2" aria-label="이전 버전">&#8249;</label><label for="m3-v2" class="arrow next to-v2" aria-label="다음 버전">&#8250;</label><label for="m3-v3" class="arrow prev to-v3" aria-label="이전 버전">&#8249;</label><label for="m3-v3" class="arrow next to-v3" aria-label="다음 버전">&#8250;</label>
   </div>
 </section>
 <section class="box" tabindex="0" aria-label="04번 이미지 비교 (좌우 방향키로 버전 전환)">
@@ -180,7 +165,6 @@
         <span class="tag"></span>
       </div>
     </div>
-    <label for="m4-v0" class="arrow prev to-v0" aria-label="이전 버전">&#8249;</label><label for="m4-v0" class="arrow next to-v0" aria-label="다음 버전">&#8250;</label><label for="m4-v1" class="arrow prev to-v1" aria-label="이전 버전">&#8249;</label><label for="m4-v1" class="arrow next to-v1" aria-label="다음 버전">&#8250;</label><label for="m4-v2" class="arrow prev to-v2" aria-label="이전 버전">&#8249;</label><label for="m4-v2" class="arrow next to-v2" aria-label="다음 버전">&#8250;</label><label for="m4-v3" class="arrow prev to-v3" aria-label="이전 버전">&#8249;</label><label for="m4-v3" class="arrow next to-v3" aria-label="다음 버전">&#8250;</label>
   </div>
 </section>
 <section class="box" tabindex="0" aria-label="05번 이미지 비교 (좌우 방향키로 버전 전환)">
@@ -204,7 +188,6 @@
         <span class="tag"></span>
       </div>
     </div>
-    <label for="m5-v0" class="arrow prev to-v0" aria-label="이전 버전">&#8249;</label><label for="m5-v0" class="arrow next to-v0" aria-label="다음 버전">&#8250;</label><label for="m5-v1" class="arrow prev to-v1" aria-label="이전 버전">&#8249;</label><label for="m5-v1" class="arrow next to-v1" aria-label="다음 버전">&#8250;</label><label for="m5-v2" class="arrow prev to-v2" aria-label="이전 버전">&#8249;</label><label for="m5-v2" class="arrow next to-v2" aria-label="다음 버전">&#8250;</label><label for="m5-v3" class="arrow prev to-v3" aria-label="이전 버전">&#8249;</label><label for="m5-v3" class="arrow next to-v3" aria-label="다음 버전">&#8250;</label>
   </div>
 </section>
 <section class="box" tabindex="0" aria-label="06번 이미지 비교 (좌우 방향키로 버전 전환)">
@@ -228,7 +211,6 @@
         <span class="tag"></span>
       </div>
     </div>
-    <label for="m6-v0" class="arrow prev to-v0" aria-label="이전 버전">&#8249;</label><label for="m6-v0" class="arrow next to-v0" aria-label="다음 버전">&#8250;</label><label for="m6-v1" class="arrow prev to-v1" aria-label="이전 버전">&#8249;</label><label for="m6-v1" class="arrow next to-v1" aria-label="다음 버전">&#8250;</label><label for="m6-v2" class="arrow prev to-v2" aria-label="이전 버전">&#8249;</label><label for="m6-v2" class="arrow next to-v2" aria-label="다음 버전">&#8250;</label><label for="m6-v3" class="arrow prev to-v3" aria-label="이전 버전">&#8249;</label><label for="m6-v3" class="arrow next to-v3" aria-label="다음 버전">&#8250;</label>
   </div>
 </section>
 <section class="box" tabindex="0" aria-label="07번 이미지 비교 (좌우 방향키로 버전 전환)">
@@ -252,7 +234,6 @@
         <span class="tag"></span>
       </div>
     </div>
-    <label for="m7-v0" class="arrow prev to-v0" aria-label="이전 버전">&#8249;</label><label for="m7-v0" class="arrow next to-v0" aria-label="다음 버전">&#8250;</label><label for="m7-v1" class="arrow prev to-v1" aria-label="이전 버전">&#8249;</label><label for="m7-v1" class="arrow next to-v1" aria-label="다음 버전">&#8250;</label><label for="m7-v2" class="arrow prev to-v2" aria-label="이전 버전">&#8249;</label><label for="m7-v2" class="arrow next to-v2" aria-label="다음 버전">&#8250;</label><label for="m7-v3" class="arrow prev to-v3" aria-label="이전 버전">&#8249;</label><label for="m7-v3" class="arrow next to-v3" aria-label="다음 버전">&#8250;</label>
   </div>
 </section>
 <section class="box" tabindex="0" aria-label="08번 이미지 비교 (좌우 방향키로 버전 전환)">
@@ -276,7 +257,6 @@
         <span class="tag"></span>
       </div>
     </div>
-    <label for="m8-v0" class="arrow prev to-v0" aria-label="이전 버전">&#8249;</label><label for="m8-v0" class="arrow next to-v0" aria-label="다음 버전">&#8250;</label><label for="m8-v1" class="arrow prev to-v1" aria-label="이전 버전">&#8249;</label><label for="m8-v1" class="arrow next to-v1" aria-label="다음 버전">&#8250;</label><label for="m8-v2" class="arrow prev to-v2" aria-label="이전 버전">&#8249;</label><label for="m8-v2" class="arrow next to-v2" aria-label="다음 버전">&#8250;</label><label for="m8-v3" class="arrow prev to-v3" aria-label="이전 버전">&#8249;</label><label for="m8-v3" class="arrow next to-v3" aria-label="다음 버전">&#8250;</label>
   </div>
 </section>
 <section class="box" tabindex="0" aria-label="09번 이미지 비교 (좌우 방향키로 버전 전환)">
@@ -300,7 +280,6 @@
         <span class="tag"></span>
       </div>
     </div>
-    <label for="m9-v0" class="arrow prev to-v0" aria-label="이전 버전">&#8249;</label><label for="m9-v0" class="arrow next to-v0" aria-label="다음 버전">&#8250;</label><label for="m9-v1" class="arrow prev to-v1" aria-label="이전 버전">&#8249;</label><label for="m9-v1" class="arrow next to-v1" aria-label="다음 버전">&#8250;</label><label for="m9-v2" class="arrow prev to-v2" aria-label="이전 버전">&#8249;</label><label for="m9-v2" class="arrow next to-v2" aria-label="다음 버전">&#8250;</label><label for="m9-v3" class="arrow prev to-v3" aria-label="이전 버전">&#8249;</label><label for="m9-v3" class="arrow next to-v3" aria-label="다음 버전">&#8250;</label>
   </div>
 </section>
 </main>
@@ -319,7 +298,7 @@
       radios[(cur + step + radios.length) % radios.length].checked = true;
     });
 
-    /* 박스 안 아무 곳(화살표·탭 포함)을 클릭해도 박스에 포커스가 가도록 */
+    /* 박스 안 아무 곳(탭·이미지)을 클릭해도 박스에 포커스가 가도록 */
     box.addEventListener('mousedown', function (e) {
       if (e.target.closest('label, .viewport')) box.focus({ preventScroll: true });
     });
