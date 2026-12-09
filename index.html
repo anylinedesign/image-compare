@@ -88,7 +88,7 @@
     <p>업로드한 JPG를 가로 1900px로 리사이즈한 뒤 JPG 2종, WebP 5종(100·95·90·85·80)으로 저장해 비교합니다.<br>
        박스마다 탭을 번갈아 눌러 보세요. 같은 자리에서 이미지만 바뀌어 차이를 눈으로 비교할 수 있습니다.<br>
        박스를 클릭한 뒤 키보드 <b>← →</b> 방향키로 앞뒤 버전을 번갈아 넘길 수 있습니다.<br>
-       투명 이미지는 원본을 PNG로 두고, 투명한 부분은 체크무늬로 보입니다 (원본92%는 JPG라 흰색으로 채워짐).<br>
+       투명 이미지는 원본·원본92%를 PNG로 두고(원본92%는 품질 92 압축 PNG), 투명한 부분은 체크무늬로 보입니다.<br>
        <b>실제 크기(100%)</b>를 켜면 이미지를 마우스로 끌어서 보고 싶은 부분으로 옮길 수 있습니다.</p>
     <ul class="legend"><li><b>원본</b>JPG q100</li><li><b>원본92%</b>JPG q92</li><li><b>webp100</b>WebP q100</li><li><b>webp95</b>WebP q95</li><li><b>webp90</b>WebP q90</li><li><b>webp85</b>WebP q85</li><li><b>webp80</b>WebP q80</li></ul>
   </header>
@@ -306,7 +306,7 @@
       <h2>10. 10.webp</h2>
       <p class="meta">업로드 원본 1000×875 · 93 KB → 리사이즈 1900×1662 · <b class="alpha-note">투명 배경</b></p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">PNG 무손실 · 투명</span><span class="kb">1.73 MB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92 · 투명→흰색</span><span class="kb">272 KB</span><span class="pct">15%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">411 KB</span><span class="pct">23%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">304 KB</span><span class="pct">17%</span></li><li><b>webp90</b><span class="desc">WebP q90</span><span class="kb">211 KB</span><span class="pct">12%</span></li><li><b>webp85</b><span class="desc">WebP q85</span><span class="kb">168 KB</span><span class="pct">10%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">140 KB</span><span class="pct">8%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">PNG 무손실 · 투명</span><span class="kb">1.73 MB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">PNG 압축 q92 · 투명</span><span class="kb">619 KB</span><span class="pct">35%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">411 KB</span><span class="pct">23%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">304 KB</span><span class="pct">17%</span></li><li><b>webp90</b><span class="desc">WebP q90</span><span class="kb">211 KB</span><span class="pct">12%</span></li><li><b>webp85</b><span class="desc">WebP q85</span><span class="kb">168 KB</span><span class="pct">10%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">140 KB</span><span class="pct">8%</span></li></ul>
   </header>
   <input type="radio" name="m10" id="m10-v0" class="pick-v0" checked><input type="radio" name="m10" id="m10-v1" class="pick-v1"><input type="radio" name="m10" id="m10-v2" class="pick-v2"><input type="radio" name="m10" id="m10-v3" class="pick-v3"><input type="radio" name="m10" id="m10-v4" class="pick-v4"><input type="radio" name="m10" id="m10-v5" class="pick-v5"><input type="radio" name="m10" id="m10-v6" class="pick-v6">
   <input type="checkbox" id="m10-z" class="zoom">
@@ -317,7 +317,7 @@
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/1662; --w:1900px">
-        <img class="layer v0" src="images/10/0.png" alt="원본" draggable="false"><img class="layer v1" src="images/10/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/10/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/10/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/10/4.webp" alt="webp90" draggable="false"><img class="layer v5" src="images/10/5.webp" alt="webp85" draggable="false"><img class="layer v6" src="images/10/6.webp" alt="webp80" draggable="false">
+        <img class="layer v0" src="images/10/0.png" alt="원본" draggable="false"><img class="layer v1" src="images/10/1.png" alt="원본92%" draggable="false"><img class="layer v2" src="images/10/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/10/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/10/4.webp" alt="webp90" draggable="false"><img class="layer v5" src="images/10/5.webp" alt="webp85" draggable="false"><img class="layer v6" src="images/10/6.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>
@@ -329,7 +329,7 @@
       <h2>11. 11.webp</h2>
       <p class="meta">업로드 원본 866×1000 · 131 KB → 리사이즈 1900×2194 · <b class="alpha-note">투명 배경</b></p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">PNG 무손실 · 투명</span><span class="kb">2.25 MB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92 · 투명→흰색</span><span class="kb">330 KB</span><span class="pct">14%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">617 KB</span><span class="pct">27%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">479 KB</span><span class="pct">21%</span></li><li><b>webp90</b><span class="desc">WebP q90</span><span class="kb">360 KB</span><span class="pct">16%</span></li><li><b>webp85</b><span class="desc">WebP q85</span><span class="kb">302 KB</span><span class="pct">13%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">267 KB</span><span class="pct">12%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">PNG 무손실 · 투명</span><span class="kb">2.25 MB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">PNG 압축 q92 · 투명</span><span class="kb">1.10 MB</span><span class="pct">49%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">617 KB</span><span class="pct">27%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">479 KB</span><span class="pct">21%</span></li><li><b>webp90</b><span class="desc">WebP q90</span><span class="kb">360 KB</span><span class="pct">16%</span></li><li><b>webp85</b><span class="desc">WebP q85</span><span class="kb">302 KB</span><span class="pct">13%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">267 KB</span><span class="pct">12%</span></li></ul>
   </header>
   <input type="radio" name="m11" id="m11-v0" class="pick-v0" checked><input type="radio" name="m11" id="m11-v1" class="pick-v1"><input type="radio" name="m11" id="m11-v2" class="pick-v2"><input type="radio" name="m11" id="m11-v3" class="pick-v3"><input type="radio" name="m11" id="m11-v4" class="pick-v4"><input type="radio" name="m11" id="m11-v5" class="pick-v5"><input type="radio" name="m11" id="m11-v6" class="pick-v6">
   <input type="checkbox" id="m11-z" class="zoom">
@@ -340,7 +340,7 @@
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/2194; --w:1900px">
-        <img class="layer v0" src="images/11/0.png" alt="원본" draggable="false"><img class="layer v1" src="images/11/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/11/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/11/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/11/4.webp" alt="webp90" draggable="false"><img class="layer v5" src="images/11/5.webp" alt="webp85" draggable="false"><img class="layer v6" src="images/11/6.webp" alt="webp80" draggable="false">
+        <img class="layer v0" src="images/11/0.png" alt="원본" draggable="false"><img class="layer v1" src="images/11/1.png" alt="원본92%" draggable="false"><img class="layer v2" src="images/11/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/11/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/11/4.webp" alt="webp90" draggable="false"><img class="layer v5" src="images/11/5.webp" alt="webp85" draggable="false"><img class="layer v6" src="images/11/6.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>
@@ -352,7 +352,7 @@
       <h2>12. 12.webp</h2>
       <p class="meta">업로드 원본 816×1000 · 59 KB → 리사이즈 1900×2328 · <b class="alpha-note">투명 배경</b></p>
     </div>
-    <ul class="sizes"><li><b>원본</b><span class="desc">PNG 무손실 · 투명</span><span class="kb">1.48 MB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">JPG q92 · 투명→흰색</span><span class="kb">274 KB</span><span class="pct">18%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">321 KB</span><span class="pct">21%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">235 KB</span><span class="pct">15%</span></li><li><b>webp90</b><span class="desc">WebP q90</span><span class="kb">172 KB</span><span class="pct">11%</span></li><li><b>webp85</b><span class="desc">WebP q85</span><span class="kb">139 KB</span><span class="pct">9%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">120 KB</span><span class="pct">8%</span></li></ul>
+    <ul class="sizes"><li><b>원본</b><span class="desc">PNG 무손실 · 투명</span><span class="kb">1.48 MB</span><span class="pct">100%</span></li><li><b>원본92%</b><span class="desc">PNG 압축 q92 · 투명</span><span class="kb">974 KB</span><span class="pct">64%</span></li><li><b>webp100</b><span class="desc">WebP q100</span><span class="kb">321 KB</span><span class="pct">21%</span></li><li><b>webp95</b><span class="desc">WebP q95</span><span class="kb">235 KB</span><span class="pct">15%</span></li><li><b>webp90</b><span class="desc">WebP q90</span><span class="kb">172 KB</span><span class="pct">11%</span></li><li><b>webp85</b><span class="desc">WebP q85</span><span class="kb">139 KB</span><span class="pct">9%</span></li><li><b>webp80</b><span class="desc">WebP q80</span><span class="kb">120 KB</span><span class="pct">8%</span></li></ul>
   </header>
   <input type="radio" name="m12" id="m12-v0" class="pick-v0" checked><input type="radio" name="m12" id="m12-v1" class="pick-v1"><input type="radio" name="m12" id="m12-v2" class="pick-v2"><input type="radio" name="m12" id="m12-v3" class="pick-v3"><input type="radio" name="m12" id="m12-v4" class="pick-v4"><input type="radio" name="m12" id="m12-v5" class="pick-v5"><input type="radio" name="m12" id="m12-v6" class="pick-v6">
   <input type="checkbox" id="m12-z" class="zoom">
@@ -363,7 +363,7 @@
   <div class="view-wrap">
     <div class="viewport">
       <div class="stage" style="aspect-ratio:1900/2328; --w:1900px">
-        <img class="layer v0" src="images/12/0.png" alt="원본" draggable="false"><img class="layer v1" src="images/12/1.jpg" alt="원본92%" draggable="false"><img class="layer v2" src="images/12/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/12/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/12/4.webp" alt="webp90" draggable="false"><img class="layer v5" src="images/12/5.webp" alt="webp85" draggable="false"><img class="layer v6" src="images/12/6.webp" alt="webp80" draggable="false">
+        <img class="layer v0" src="images/12/0.png" alt="원본" draggable="false"><img class="layer v1" src="images/12/1.png" alt="원본92%" draggable="false"><img class="layer v2" src="images/12/2.webp" alt="webp100" draggable="false"><img class="layer v3" src="images/12/3.webp" alt="webp95" draggable="false"><img class="layer v4" src="images/12/4.webp" alt="webp90" draggable="false"><img class="layer v5" src="images/12/5.webp" alt="webp85" draggable="false"><img class="layer v6" src="images/12/6.webp" alt="webp80" draggable="false">
         <span class="tag"></span>
       </div>
     </div>

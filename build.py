@@ -7,7 +7,7 @@
   원본92%  : 1.jpg  JPG quality 92
   webp100  : 2.webp WebP quality 100
   webp95~80: 3~6.webp WebP quality 95 / 90 / 85 / 80
-  (투명 이미지는 원본 → PNG 무손실, 원본92% → JPG 흰 배경 합성)
+  (투명 이미지는 원본 → PNG 무손실, 원본92% → PNG 압축 q92)
 결과: images/NN/ 에 7개 파일, index.html 에 비교 박스 생성
 """
 from pathlib import Path
@@ -16,6 +16,7 @@ import re
 import shutil
 
 from PIL import Image, ImageOps
+import imagequant
 
 ROOT = Path(__file__).resolve().parent
 SRC_DIR = ROOT / "원본"
@@ -36,10 +37,11 @@ VERSIONS = [
 
 # 투명 배경 이미지는 JPG 가 투명을 담지 못하므로 앞의 두 버전만 바꾼다 (탭 이름·순서는 그대로)
 #   원본    → PNG 무손실 (투명 유지)
-#   원본92% → JPG q92 — 투명 부분이 흰색으로 채워짐 (JPG 로 저장하면 어떻게 되는지 확인용)
+#   원본92% → PNG 압축 — PNG 는 '품질' 값이 없어서 libimagequant(pngquant 엔진)로 색을 줄이되
+#             품질 상한을 92 로 둔다 (투명 유지)
 ALPHA_OVERRIDES = {
     "v0": ("0.png", "PNG 무손실 · 투명", "PNG", {"optimize": True, "compress_level": 9}),
-    "v1": ("1.jpg", "JPG q92 · 투명→흰색", "JPEG", {"quality": 92, "optimize": True, "progressive": True}),
+    "v1": ("1.png", "PNG 압축 q92 · 투명", "PNG_QUANT", {"max_quality": 92}),
 }
 
 
@@ -81,11 +83,11 @@ def convert_one(src: Path, out: Path) -> dict:
     versions = versions_for(alpha)
 
     for _, fname, _, _, fmt, opts in versions:
-        target = img
-        if fmt == "JPEG" and alpha:  # JPG 는 투명 불가 → 흰 배경에 합성
-            target = Image.new("RGB", img.size, "white")
-            target.paste(img, mask=img.getchannel("A"))
-        target.save(out / fname, fmt, **opts)
+        if fmt == "PNG_QUANT":  # 색 수를 줄인 압축 PNG (투명 유지)
+            imagequant.quantize_pil_image(img, dithering_level=1.0, max_colors=256, **opts).save(
+                out / fname, "PNG", optimize=True)
+        else:
+            img.save(out / fname, fmt, **opts)
 
     return {
         "name": src.name,
@@ -225,7 +227,7 @@ PAGE = """<!DOCTYPE html>
     <p>업로드한 JPG를 가로 {width}px로 리사이즈한 뒤 JPG 2종, WebP 5종(100·95·90·85·80)으로 저장해 비교합니다.<br>
        박스마다 탭을 번갈아 눌러 보세요. 같은 자리에서 이미지만 바뀌어 차이를 눈으로 비교할 수 있습니다.<br>
        박스를 클릭한 뒤 키보드 <b>← →</b> 방향키로 앞뒤 버전을 번갈아 넘길 수 있습니다.<br>
-       투명 이미지는 원본을 PNG로 두고, 투명한 부분은 체크무늬로 보입니다 (원본92%는 JPG라 흰색으로 채워짐).<br>
+       투명 이미지는 원본·원본92%를 PNG로 두고(원본92%는 품질 92 압축 PNG), 투명한 부분은 체크무늬로 보입니다.<br>
        <b>실제 크기(100%)</b>를 켜면 이미지를 마우스로 끌어서 보고 싶은 부분으로 옮길 수 있습니다.</p>
     <ul class="legend">{legend}</ul>
   </header>
