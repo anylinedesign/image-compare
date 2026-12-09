@@ -76,10 +76,19 @@ def render_box(idx: int, folder: str, info: dict) -> str:
         for k, _, label, desc in VERSIONS
     )
     imgs = "".join(
-        f'<img class="layer {k}" src="images/{folder}/{f}" alt="{label}" loading="lazy">'
+        f'<img class="layer {k}" src="images/{folder}/{f}" alt="{label}">'
         for k, f, label, _ in VERSIONS
     )
     g = f"m{idx}"
+    # 탭 = 라디오 버튼 (CSS만으로 전환, 원본이 기본 선택)
+    radios = "".join(
+        f'<input type="radio" name="{g}" id="{g}-{k}" class="pick-{k}"{" checked" if k == "v0" else ""}>'
+        for k, _, _, _ in VERSIONS
+    )
+    tabs = "".join(
+        f'<label for="{g}-{k}">{label if k == "v0" else label + " · " + desc}</label>'
+        for k, _, label, desc in VERSIONS
+    )
     w, h = info["size"]
     sw, sh = info["src_size"]
     return f"""
@@ -91,25 +100,16 @@ def render_box(idx: int, folder: str, info: dict) -> str:
     </div>
     <ul class="sizes">{sizes}</ul>
   </header>
-  <input type="radio" name="{g}" id="{g}-q" class="mode-q" checked>
-  <input type="radio" name="{g}" id="{g}-1" class="mode-1">
-  <input type="radio" name="{g}" id="{g}-2" class="mode-2">
-  <input type="radio" name="{g}" id="{g}-3" class="mode-3">
+  {radios}
   <input type="checkbox" id="{g}-z" class="zoom">
   <nav class="tabs">
-    <label for="{g}-q">4분할 한눈에</label>
-    <label for="{g}-1">원본 ↔ 1</label>
-    <label for="{g}-2">원본 ↔ 2</label>
-    <label for="{g}-3">원본 ↔ 3</label>
+    {tabs}
     <label for="{g}-z" class="zoom-btn">실제 크기(100%)</label>
   </nav>
   <div class="viewport">
     <div class="stage" style="aspect-ratio:{w}/{h}; --w:{w}px">
       {imgs}
-      <span class="tag tag-l">원본</span><span class="tag tag-r"></span>
-      <span class="q-labels"><i>원본</i><i>1</i><i>2</i><i>3</i></span>
-      <span class="handle"></span>
-      <input type="range" class="slider" min="0" max="100" value="50" aria-label="비교 위치">
+      <span class="tag"></span>
     </div>
   </div>
 </section>"""
@@ -150,50 +150,27 @@ PAGE = """<!DOCTYPE html>
   /* 탭 (라디오 버튼으로 CSS만으로 전환) */
   .box > input {{ position:absolute; opacity:0; pointer-events:none; }}
   .tabs {{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }}
-  .tabs label {{ cursor:pointer; padding:8px 14px; border-radius:8px; border:1px solid var(--line); font-size:14px; user-select:none; }}
+  .tabs label {{ cursor:pointer; padding:8px 16px; border-radius:8px; border:1px solid var(--line); font-size:14px; user-select:none; }}
   .zoom-btn {{ margin-left:auto; }}
-  .mode-q:checked ~ .tabs label[for$="-q"], .mode-1:checked ~ .tabs label[for$="-1"],
-  .mode-2:checked ~ .tabs label[for$="-2"], .mode-3:checked ~ .tabs label[for$="-3"],
+  .pick-v0:checked ~ .tabs label[for$="-v0"], .pick-v1:checked ~ .tabs label[for$="-v1"],
+  .pick-v2:checked ~ .tabs label[for$="-v2"], .pick-v3:checked ~ .tabs label[for$="-v3"],
   .zoom:checked ~ .tabs .zoom-btn {{ background:var(--ink); color:#fff; border-color:var(--ink); }}
 
-  /* 비교 무대 */
+  /* 보기 영역: 4개 이미지를 같은 자리에 겹쳐 두고 선택한 탭의 이미지만 보이게 (전환해도 위치가 그대로라 차이 비교가 쉬움) */
   .viewport {{ border-radius:10px; overflow:auto; background:#e9e9e6; max-height:85vh; }}
-  .stage {{ position:relative; width:100%; --pos:50%; }}
+  .stage {{ position:relative; width:100%; }}
   .zoom:checked ~ .viewport .stage {{ width:var(--w); }}
-  .layer {{ position:absolute; inset:0; width:100%; height:100%; display:block; }}
+  .layer {{ position:absolute; inset:0; width:100%; height:100%; display:none; }}
+  .pick-v0:checked ~ .viewport .v0, .pick-v1:checked ~ .viewport .v1,
+  .pick-v2:checked ~ .viewport .v2, .pick-v3:checked ~ .viewport .v3 {{ display:block; }}
 
-  /* 4분할: 원본|1|2|3 이 세로 띠로 나란히 */
-  .mode-q:checked ~ .viewport .v0 {{ clip-path:inset(0 75% 0 0); }}
-  .mode-q:checked ~ .viewport .v1 {{ clip-path:inset(0 50% 0 25%); }}
-  .mode-q:checked ~ .viewport .v2 {{ clip-path:inset(0 25% 0 50%); }}
-  .mode-q:checked ~ .viewport .v3 {{ clip-path:inset(0 0 0 75%); }}
-  .q-labels {{ position:absolute; inset:0; display:none; grid-template-columns:repeat(4,1fr); pointer-events:none; }}
-  .q-labels i {{ font-style:normal; justify-self:start; align-self:start; margin:12px; }}
-  .mode-q:checked ~ .viewport .q-labels {{ display:grid; }}
-  /* 4분할 경계선 (흰 세로줄 3개) */
-  .mode-q:checked ~ .viewport .stage::after {{ content:""; position:absolute; inset:0; pointer-events:none; z-index:1;
-      background:linear-gradient(90deg, transparent calc(25% - 1px), #fff 0 calc(25% + 1px), transparent 0 calc(50% - 1px),
-      #fff 0 calc(50% + 1px), transparent 0 calc(75% - 1px), #fff 0 calc(75% + 1px), transparent 0); }}
-
-  /* 비포/애프터: 왼쪽 원본, 오른쪽 선택 버전 */
-  .mode-1:checked ~ .viewport .layer:not(.v0, .v1),
-  .mode-2:checked ~ .viewport .layer:not(.v0, .v2),
-  .mode-3:checked ~ .viewport .layer:not(.v0, .v3) {{ display:none; }}
-  .mode-1:checked ~ .viewport .v1, .mode-2:checked ~ .viewport .v2, .mode-3:checked ~ .viewport .v3
-    {{ clip-path:inset(0 0 0 var(--pos)); }}
-  .mode-1:checked ~ .viewport .tag-r::after {{ content:"1 · PNG 무손실"; }}
-  .mode-2:checked ~ .viewport .tag-r::after {{ content:"2 · PNG 압축"; }}
-  .mode-3:checked ~ .viewport .tag-r::after {{ content:"3 · WebP"; }}
-
-  .tag, .q-labels i {{ background:rgba(23,23,26,.78); color:#fff; font-size:12px; font-weight:600; padding:5px 10px; border-radius:6px; z-index:2; }}
-  .tag {{ position:absolute; top:12px; }}
-  .tag-l {{ left:12px; }} .tag-r {{ right:12px; }}
-  .handle {{ position:absolute; top:0; bottom:0; left:var(--pos); width:2px; margin-left:-1px; background:#fff;
-            box-shadow:0 0 0 1px rgba(0,0,0,.25); pointer-events:none; z-index:2; }}
-  .handle::after {{ content:"⇆"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:36px; height:36px;
-            border-radius:50%; background:#fff; display:grid; place-items:center; font-size:16px; box-shadow:0 2px 8px rgba(0,0,0,.25); }}
-  .slider {{ position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize; z-index:3; }}
-  .mode-q:checked ~ .viewport :is(.tag, .handle, .slider) {{ display:none; }}
+  /* 현재 보고 있는 버전 표시 */
+  .tag {{ position:absolute; top:12px; left:12px; background:rgba(23,23,26,.78); color:#fff; font-size:12px; font-weight:600;
+         padding:5px 10px; border-radius:6px; z-index:2; }}
+  .pick-v0:checked ~ .viewport .tag::after {{ content:"원본 · JPG"; }}
+  .pick-v1:checked ~ .viewport .tag::after {{ content:"1 · PNG 무손실"; }}
+  .pick-v2:checked ~ .viewport .tag::after {{ content:"2 · PNG 압축"; }}
+  .pick-v3:checked ~ .viewport .tag::after {{ content:"3 · WebP"; }}
 
   @media (max-width:720px) {{ .wrap {{ padding:24px 12px 64px; }} .box {{ padding:16px; }} .zoom-btn {{ margin-left:0; }} }}
 </style>
@@ -203,7 +180,7 @@ PAGE = """<!DOCTYPE html>
   <header class="page-head">
     <h1>이미지 변환 비교</h1>
     <p>업로드한 JPG를 가로 {width}px로 리사이즈한 것을 원본으로 두고, 세 가지 형식으로 변환해 비교합니다.<br>
-       탭에서 <b>4분할</b>로 한 번에 보거나, <b>원본 ↔ 버전</b>을 골라 가운데 핸들을 끌어 비포/애프터로 비교하세요.</p>
+       박스마다 <b>원본 · 1 · 2 · 3</b> 탭을 번갈아 눌러 보세요. 같은 자리에서 이미지만 바뀌어 차이를 눈으로 비교할 수 있습니다.</p>
     <ul class="legend">
       <li><b>원본</b>JPG q{jq} · {width}px</li><li><b>1</b>PNG 무손실</li>
       <li><b>2</b>PNG 압축 (libimagequant 256색)</li><li><b>3</b>WebP q{wq}</li>
@@ -211,15 +188,6 @@ PAGE = """<!DOCTYPE html>
   </header>
   {boxes}
 </main>
-<script>
-  /* 비포/애프터 슬라이더: range 값(0~100)을 각 박스의 --pos(%) 로 넘겨
-     CSS clip-path 와 핸들 위치를 움직인다. CSS만으로는 드래그 값을 읽을 수 없어 이 부분만 JS 사용. */
-  document.querySelectorAll('.slider').forEach(function (s) {{
-    s.addEventListener('input', function () {{
-      s.closest('.stage').style.setProperty('--pos', s.value + '%');
-    }});
-  }});
-</script>
 </body>
 </html>
 """
