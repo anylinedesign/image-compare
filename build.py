@@ -85,6 +85,13 @@ def render_box(idx: int, folder: str, info: dict) -> str:
         f'<input type="radio" name="{g}" id="{g}-{k}" class="pick-{k}"{" checked" if k == "v0" else ""}>'
         for k, _, _, _ in VERSIONS
     )
+    # 좌우 화살표 = 다른 버전 라디오를 가리키는 label. 버전마다 '이전/다음'용을 모두 만들어 두고
+    # CSS 에서 현재 선택된 버전의 앞뒤 것만 보이게 한다 (끝에서는 처음/마지막으로 순환)
+    arrows = "".join(
+        f'<label for="{g}-{k}" class="arrow prev to-{k}" aria-label="이전 버전">&#8249;</label>'
+        f'<label for="{g}-{k}" class="arrow next to-{k}" aria-label="다음 버전">&#8250;</label>'
+        for k, _, _, _ in VERSIONS
+    )
     tabs = "".join(
         f'<label for="{g}-{k}">{label if k == "v0" else label + " · " + desc}</label>'
         for k, _, label, desc in VERSIONS
@@ -92,7 +99,7 @@ def render_box(idx: int, folder: str, info: dict) -> str:
     w, h = info["size"]
     sw, sh = info["src_size"]
     return f"""
-<section class="box">
+<section class="box" tabindex="0" aria-label="{idx:02d}번 이미지 비교 (좌우 방향키로 버전 전환)">
   <header class="box-head">
     <div>
       <h2>{idx:02d}. {html.escape(info["name"])}</h2>
@@ -106,11 +113,14 @@ def render_box(idx: int, folder: str, info: dict) -> str:
     {tabs}
     <label for="{g}-z" class="zoom-btn">실제 크기(100%)</label>
   </nav>
-  <div class="viewport">
-    <div class="stage" style="aspect-ratio:{w}/{h}; --w:{w}px">
-      {imgs}
-      <span class="tag"></span>
+  <div class="view-wrap">
+    <div class="viewport">
+      <div class="stage" style="aspect-ratio:{w}/{h}; --w:{w}px">
+        {imgs}
+        <span class="tag"></span>
+      </div>
     </div>
+    {arrows}
   </div>
 </section>"""
 
@@ -159,19 +169,32 @@ PAGE = """<!DOCTYPE html>
   /* 보기 영역: 4개 이미지를 같은 자리에 겹쳐 두고 선택한 탭의 이미지만 보이게 (전환해도 위치가 그대로라 차이 비교가 쉬움) */
   .viewport {{ border-radius:10px; overflow:auto; background:#e9e9e6; max-height:85vh; }}
   .stage {{ position:relative; width:100%; }}
-  .zoom:checked ~ .viewport .stage {{ width:var(--w); }}
+  .zoom:checked ~ .view-wrap .stage {{ width:var(--w); }}
   .layer {{ position:absolute; inset:0; width:100%; height:100%; display:none; }}
-  .pick-v0:checked ~ .viewport .v0, .pick-v1:checked ~ .viewport .v1,
-  .pick-v2:checked ~ .viewport .v2, .pick-v3:checked ~ .viewport .v3 {{ display:block; }}
+  .pick-v0:checked ~ .view-wrap .v0, .pick-v1:checked ~ .view-wrap .v1,
+  .pick-v2:checked ~ .view-wrap .v2, .pick-v3:checked ~ .view-wrap .v3 {{ display:block; }}
 
   /* 현재 보고 있는 버전 표시 */
   .tag {{ position:absolute; top:12px; left:12px; background:rgba(23,23,26,.78); color:#fff; font-size:12px; font-weight:600;
          padding:5px 10px; border-radius:6px; z-index:2; }}
-  .pick-v0:checked ~ .viewport .tag::after {{ content:"원본 · JPG"; }}
-  .pick-v1:checked ~ .viewport .tag::after {{ content:"1 · PNG 무손실"; }}
-  .pick-v2:checked ~ .viewport .tag::after {{ content:"2 · PNG 압축"; }}
-  .pick-v3:checked ~ .viewport .tag::after {{ content:"3 · WebP"; }}
+  .pick-v0:checked ~ .view-wrap .tag::after {{ content:"원본 · JPG"; }}
+  .pick-v1:checked ~ .view-wrap .tag::after {{ content:"1 · PNG 무손실"; }}
+  .pick-v2:checked ~ .view-wrap .tag::after {{ content:"2 · PNG 압축"; }}
+  .pick-v3:checked ~ .view-wrap .tag::after {{ content:"3 · WebP"; }}
 
+  /* 키보드 포커스된 박스 표시 */
+  .box:focus-within {{ outline:2px solid var(--accent); outline-offset:2px; }}
+  .box:focus {{ outline:2px solid var(--accent); outline-offset:2px; }}
+
+  /* 좌우 화살표 */
+  .view-wrap {{ position:relative; }}
+  .arrow {{ position:absolute; top:50%; transform:translateY(-50%); z-index:3; display:none; place-items:center;
+           width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,.92); color:var(--ink);
+           font-size:34px; line-height:1; padding-bottom:4px; cursor:pointer; user-select:none;
+           box-shadow:0 2px 10px rgba(0,0,0,.25); transition:transform .15s; }}
+  .arrow:hover {{ transform:translateY(-50%) scale(1.08); }}
+  .arrow.prev {{ left:16px; }} .arrow.next {{ right:16px; }}
+{arrow_css}
   @media (max-width:720px) {{ .wrap {{ padding:24px 12px 64px; }} .box {{ padding:16px; }} .zoom-btn {{ margin-left:0; }} }}
 </style>
 </head>
@@ -180,7 +203,8 @@ PAGE = """<!DOCTYPE html>
   <header class="page-head">
     <h1>이미지 변환 비교</h1>
     <p>업로드한 JPG를 가로 {width}px로 리사이즈한 것을 원본으로 두고, 세 가지 형식으로 변환해 비교합니다.<br>
-       박스마다 <b>원본 · 1 · 2 · 3</b> 탭을 번갈아 눌러 보세요. 같은 자리에서 이미지만 바뀌어 차이를 눈으로 비교할 수 있습니다.</p>
+       박스마다 <b>원본 · 1 · 2 · 3</b> 탭을 번갈아 눌러 보세요. 같은 자리에서 이미지만 바뀌어 차이를 눈으로 비교할 수 있습니다.<br>
+       이미지 양옆 <b>‹ ›</b> 화살표나, 박스를 클릭한 뒤 키보드 <b>← →</b> 방향키로 앞뒤 버전을 번갈아 넘길 수 있습니다.</p>
     <ul class="legend">
       <li><b>원본</b>JPG q{jq} · {width}px</li><li><b>1</b>PNG 무손실</li>
       <li><b>2</b>PNG 압축 (libimagequant 256색)</li><li><b>3</b>WebP q{wq}</li>
@@ -188,9 +212,41 @@ PAGE = """<!DOCTYPE html>
   </header>
   {boxes}
 </main>
+<script>
+  /* 키보드 ← → 로 버전 전환
+     - 박스를 클릭(또는 Tab 키)하면 그 박스가 포커스되고, 방향키로 원본→1→2→3 을 순환한다.
+     - CSS 만으로는 키 입력을 받을 수 없어 이 부분만 JS 사용. 실제 화면 전환은 라디오 checked 로 CSS 가 처리. */
+  document.querySelectorAll('.box').forEach(function (box) {{
+    var radios = box.querySelectorAll('input[type="radio"]');
+
+    box.addEventListener('keydown', function (e) {{
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault(); /* 라디오 기본 방향키 이동·페이지 가로 스크롤과 겹치지 않게 막음 */
+      var cur = Array.prototype.findIndex.call(radios, function (r) {{ return r.checked; }});
+      var step = e.key === 'ArrowRight' ? 1 : -1;
+      radios[(cur + step + radios.length) % radios.length].checked = true;
+    }});
+
+    /* 박스 안 아무 곳(화살표·탭 포함)을 클릭해도 박스에 포커스가 가도록 */
+    box.addEventListener('mousedown', function (e) {{
+      if (e.target.closest('label, .viewport')) box.focus({{ preventScroll: true }});
+    }});
+  }});
+</script>
 </body>
 </html>
 """
+
+
+def arrow_css() -> str:
+    """선택된 버전 기준으로 이전/다음 버전을 가리키는 화살표만 보이게 하는 CSS 생성"""
+    keys = [k for k, _, _, _ in VERSIONS]
+    rules = []
+    for i, k in enumerate(keys):
+        prev_k, next_k = keys[i - 1], keys[(i + 1) % len(keys)]
+        rules.append(f"  .pick-{k}:checked ~ .view-wrap .prev.to-{prev_k}, "
+                     f".pick-{k}:checked ~ .view-wrap .next.to-{next_k} {{ display:grid; }}")
+    return "\n".join(rules)
 
 
 def main() -> None:
@@ -206,7 +262,7 @@ def main() -> None:
         print(f"[{folder}] {src.name}: " + ", ".join(
             f"{f} {fmt_bytes(info['bytes'][k])}" for k, f, _, _ in VERSIONS))
         boxes.append(render_box(i, folder, info))
-    page = PAGE.format(width=TARGET_WIDTH, jq=JPEG_QUALITY, wq=WEBP_QUALITY, boxes="".join(boxes))
+    page = PAGE.format(arrow_css=arrow_css(),width=TARGET_WIDTH, jq=JPEG_QUALITY, wq=WEBP_QUALITY, boxes="".join(boxes))
     (ROOT / "index.html").write_text(page, encoding="utf-8")
     print(f"완료: {ROOT / 'index.html'}")
 
